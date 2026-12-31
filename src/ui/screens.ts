@@ -133,7 +133,7 @@ export function confirmQuit(){
   panel(`${title('ABORT MISSION','放弃本局？')}<p>保留战绩和已解锁的战机，失去本局强化。</p><nav>${primary('resume','继续战斗')}${menuItem('home','返回主菜单','back')}</nav>`)
 }
 export function hud(portrait=false){
-  root.innerHTML=`<div class="hud"><div class="h-left"><div class="h-caption">装甲 <b id="shield"></b></div><div id="hp"></div><div id="power"><i></i></div><div class="energy"><kbd>SHIFT</kbd> <span id="ultName">终极技能</span> <b id="charge"></b></div></div>
+  root.innerHTML=`<div class="hud"><div class="h-left"><div class="h-caption">装甲 <b id="shield"></b></div><div id="hp"></div><div id="power"><i></i></div><div class="xp"><span>升级进度</span><b id="xpLabel"></b></div><div id="xpbar"><i></i></div><div class="energy"><kbd>SHIFT</kbd> <span id="ultName">终极技能</span> <b id="charge"></b></div></div>
   <div class="h-center"><strong id="sector"></strong><div id="wave"></div><div id="boss"><i></i></div></div>
   <div class="h-right"><div class="h-caption">得分 <b id="best"></b></div><strong id="score"></strong><div id="combo"></div><div class="resource-count">◈ <span id="earned"></span> 本局拾取</div></div>
   ${button('pause',icon('pause'),'square','暂停 · Esc')}<div id="banner"></div><div id="tutorial">${portrait?'<div class="touch-hint">单指自由拖动 · 自动开火 · 靠近晶体即可拾取</div>':keys}</div>
@@ -156,6 +156,8 @@ export function syncHud(g:GameState,p:Profile){
   update('charge',pl.beam>0?'释放中':pl.energy>=100?'就绪':Math.floor(pl.energy)+'%')
   ;(byId('power').firstChild as HTMLElement).style.width=(pl.beam>0?100:pl.energy)+'%'
   byId('power').classList.toggle('ready',pl.energy>=100)
+  update('xpLabel','Lv.'+g.upgrades+' · '+Math.floor(g.xp)+' / '+g.xpNeed)
+  ;(byId('xpbar').firstChild as HTMLElement).style.width=Math.min(100,100*g.xp/g.xpNeed)+'%'
   const touchBeam=document.getElementById('touchBeam')
   if(touchBeam){
     touchBeam.setAttribute('aria-label',(pl.beam>0?'正在释放':'按住释放')+ult)
@@ -212,7 +214,7 @@ export function route(g:GameState){
   <div class="cards routes">${[0,1].map(i=>button('route'+i,`<small>ROUTE 0${i+1}<kbd>${i+1}</kbd></small>
     <svg class="route-map" viewBox="0 0 300 90"><path stroke="currentColor" stroke-width="1.6" fill="none" stroke-dasharray="5 4" d="M22 57 L92 ${i?17:40} 175 ${i?69:34} 273 25"/>${[[22,57],[92,i?17:40],[175,i?69:34],[273,25]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" stroke="currentColor" stroke-width="2" fill="#122334"/>`).join('')}</svg>
     <h3>${i?'精英航线':'常规航线'}</h3><p>${i?'每波增加精英敌机，敌军装甲提升 12%':'按常规路线迎击敌人，沿途获得维修补给'}</p>
-    <strong>${i?'额外获得一次强化选择':'立即修复 2 点装甲'}</strong>`,'card')).join('')}</div>`,'big')
+    <strong>${i?'本战区升级进度获取 +25%':'立即修复 2 点装甲'}</strong>`,'card')).join('')}</div>`,'big')
 }
 export function summary(g:GameState,unlocked:number,previousBest:number){
   const win=g.phase==='victory'

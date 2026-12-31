@@ -15,6 +15,17 @@ const finishTravel=(g:Game)=>{
 const finishDraft=(g:Game, index=0)=>{
   while(g.phase==='upgrade')g.choose(Math.min(index,g.choices.length-1))
 }
+const clearWave=(g:Game, wave:number)=>{
+  for(let i=0;i<20000;i++){
+    if(g.phase==='upgrade'||g.phase==='reward'){g.choose(0);continue}
+    if(g.phase==='travel'){g.step(1/60,{axis:0,beam:false});continue}
+    if(g.phase==='route'||g.phase==='dead'||g.phase==='victory')return
+    if(g.wave!==wave)return
+    if(g.phase==='battle')g.step(1/60,{axis:0,beam:false})
+    else return
+  }
+  throw Error('wave did not finish')
+}
 const clearEnemies=(g:Game)=>{
   for(const e of g.enemies)e.hp=0
   g.enemies=[]
@@ -33,19 +44,14 @@ const killBoss=(g:Game)=>{
 const reachBoss=(g:Game,routeElite=false)=>{
   for(let wave=1;wave<=3;wave++){
     assert.equal(g.wave,wave)
-    for(let i=0;i<2100&&g.wave===wave&&(g.phase as string)==='battle';i++)g.step(1/60,{axis:0,beam:false})
-    finishTravel(g)
-    if((g.phase as string)==='upgrade')finishDraft(g)
+    clearWave(g,wave)
     if(wave<3)assert.equal(g.wave,wave+1)
   }
   assert.equal(g.phase,'route')
   g.route(routeElite)
-  finishDraft(g)
   for(let wave=4;wave<=6;wave++){
     assert.equal(g.wave,wave)
-    for(let i=0;i<2100&&g.wave===wave&&(g.phase as string)==='battle';i++)g.step(1/60,{axis:0,beam:false})
-    finishTravel(g)
-    if((g.phase as string)==='upgrade')finishDraft(g)
+    clearWave(g,wave)
     if(wave<6)assert.equal(g.wave,wave+1)
   }
   assert.equal(g.wave,7)
@@ -121,7 +127,7 @@ test('enemy hitboxes and the 45 enemy safety cap hold in endless play',()=>{
   assert.ok(g.enemies.length<=45)
 })
 
-test('normal and elite routes, including elite double picks, reach each boss',()=>{
+test('normal and elite routes reach each boss and reward claiming advances the run',()=>{
   for(const elite of [false,true]){
     const g=new Game(0,9)
     safe(g)
@@ -150,15 +156,14 @@ test('beam and all upgrade effects activate and cap at level three',()=>{
   for(const id of CARDS.map(c=>c.id)){
     g.phase='upgrade'
     g.choices=[CARDS.find(c=>c.id===id)!]
-    g['picks']=1
     g.choose(0)
     assert.equal(g.levels[id],1)
     assert.ok(g.drones.length>=Number(id==='swarm'||id==='cannon'||id==='rapid'||id==='rocket'||id==='relay'||id==='intercept'))
   }
   assert.equal(g.drones.length,2)
   for(const id of CARDS.map(c=>c.id)){
-    g.phase='upgrade';g.choices=[CARDS.find(c=>c.id===id)!];g['picks']=1;g.choose(0)
-    g.phase='upgrade';g.choices=[CARDS.find(c=>c.id===id)!];g['picks']=1;g.choose(0)
+    g.phase='upgrade';g.choices=[CARDS.find(c=>c.id===id)!];g.choose(0)
+    g.phase='upgrade';g.choices=[CARDS.find(c=>c.id===id)!];g.choose(0)
     assert.equal(g.levels[id],3)
   }
   const p=g.player

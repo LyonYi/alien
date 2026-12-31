@@ -143,6 +143,10 @@ h3{font-size:30px;letter-spacing:2px;margin-bottom:10px}
 #hp .on{background:linear-gradient(#e4fffd,#37c0fd);box-shadow:0 0 12px #139bff88}
 #power i{background:#fcb65c}
 #power.ready i{background:#fff4ac;box-shadow:0 0 22px #ffac24}
+#xpbar{background:#27475c66;height:4px;width:100%;transform:skewX(-18deg);margin-top:3px}
+#xpbar i{display:block;height:100%;background:linear-gradient(90deg,#3ce2b0,#a5ffe2);box-shadow:0 0 12px #3ce2b077}
+.xp{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:1px;color:#9fe3d3;margin-top:7px}
+.xp b{color:#c4fff0;font:700 13px Ox;letter-spacing:0}
 .energy{margin-top:9px;font-size:15px;letter-spacing:1px}
 .energy b{float:right;color:#ffce75;font-size:18px}
 #score{font:800 33px Orbitron;letter-spacing:3px;display:block}

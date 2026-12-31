@@ -1,4 +1,4 @@
-import type { Choice, Controls, Effect, Enemy, GameState, Phase, Shot, Warning } from '../types'
+import type { Choice, Controls, Effect, Enemy, GameState, Kind, Phase, Shot, Warning } from '../types'
 import { BOSS_REWARDS, CARDS, ENEMY_STATS, SHIPS, SUPPLIES } from './data'
 import { clamp, Encounters } from './encounters'
 import { weaponStats, weaponPattern, type GlobalSkills } from './progression'
@@ -24,6 +24,7 @@ export class Game implements GameState {
   sector=0; wave=1; cycle=0; elite=false
   waveTheme=''; waveThemeDesc=''; waveModifier=''
   time=0; kills=0; score=0; damage=0; combo=0; bestCombo=0; bosses=0
+  xp=0; xpNeed=100; upgrades=0
   player:{x:number;y:number;vx:number;vy:number;hp:number;maxHp:number;shield:number;invuln:number;energy:number;beam:number}
   pickups:import('../types').Pickup[]=[]
   earned=0
@@ -31,7 +32,7 @@ export class Game implements GameState {
   private pickupId=0
   private travelTime=0
   private protectedInvuln=0
-  private destination:'draft'|'sector'|'victory'='draft'
+  private destination:'route'|'sector'|'victory'='route'
   enemies:Enemy[] = []
   shots:Shot[] = []
   warnings:Warning[] = []
@@ -43,7 +44,7 @@ export class Game implements GameState {
   private encounters: Encounters
   private roll:()=>number
   private draft:()=>number
-  private picks=0
+  private pendingLevels=0
   private comboTimer=0
   private repairProgress=0
   private weaponTimer=0
@@ -56,7 +57,6 @@ export class Game implements GameState {
   private calibrations=0
   private volley=0
   private rage=0
-  private routeChoice=false
   private afterReward:'sector'|'victory'='sector'
   private accumulator=0
 
@@ -140,7 +140,23 @@ export class Game implements GameState {
       return
     }
     this.checkContact()
-    if (this.player.hp > 0 && this.wave < 7 && this.encounters.done) this.finishWave()
+    if (this.player.hp <= 0) return
+    if (this.pendingLevels > 0) {
+      this.pendingLevels--
+      this.offer()
+      return
+    }
+    if (this.wave < 7 && this.encounters.done) this.finishWave()
+  }
+
+  private gainXp(amount:number) {
+    this.xp += amount
+    while (this.xp >= this.xpNeed) {
+      this.xp -= this.xpNeed
+      this.xpNeed += 20
+      this.upgrades++
+      this.pendingLevels++
+    }
   }
 
   private movePlayer(dt:number, {axis,axisY=0,targetX,targetY}:Controls) {
@@ -364,6 +380,9 @@ export class Game implements GameState {
     const boss=e.kind==='boss'
     this.events.push({kind:boss ? 'bossKill' : 'kill',x:e.x,y:e.y})
     this.kills++
+    if (!boss && this.wave !== 7) {
+      this.gainXp((ENEMY_STATS[e.kind as Exclude<Kind,'boss'>].xp || 0) * (this.elite ? 1.25 : 1))
+    }
     if (this.shipId===3 && chain && fromBeam && this.player.beam>0) {
       const mastery=this.level('chain')
       const ratio=.35*(1+.35*mastery), radius=180*(1+.15*mastery)
@@ -455,7 +474,7 @@ export class Game implements GameState {
     })
   }
 
-  private beginTravel(destination:'draft'|'sector'|'victory'){
+  private beginTravel(destination:'route'|'sector'|'victory'){
     this.phase='travel';this.travelTime=0;this.destination=destination
     this.protectedInvuln=this.player.invuln
     this.warnings=[];this.player.invuln=Math.max(this.player.invuln,9)
@@ -464,18 +483,21 @@ export class Game implements GameState {
   private completeTravel(){
     this.enemies=this.enemies.filter(e=>e.hp>0&&e.y<this.height+80)
     this.player.invuln=Math.max(1.5,this.protectedInvuln-this.travelTime)
-    if(this.destination==='draft'){this.picks=this.elite?2:1;this.offer()}
+    if(this.destination==='route')this.phase='route'
     else if(this.destination==='victory')this.phase='victory'
     else {this.sceneBlend=1;this.phase='battle';this.encounters.start()}
   }
 
   private finishWave() {
-    if (this.wave%3!==0) {
-      this.wave++
+    if (this.wave===3) { this.beginTravel('route'); return }
+    if (this.wave===6) {
+      this.wave=7
+      this.phase='battle'
       this.encounters.start()
       return
     }
-    this.beginTravel('draft')
+    this.wave++
+    this.encounters.start()
   }
 
   private finishBoss() {
@@ -550,19 +572,11 @@ export class Game implements GameState {
       }
     }
     this.choices=[]
-    if (this.routeChoice) {
-      this.routeChoice=false
-      this.wave=4
+    if (this.pendingLevels>0) {
+      this.pendingLevels--
+      this.offer()
+    } else {
       this.phase='battle'
-      this.encounters.start()
-      return
-    }
-    if (--this.picks>0) this.offer()
-    else if (this.wave===3) this.phase='route'
-    else {
-      this.wave=7
-      this.phase='battle'
-      this.encounters.start()
     }
   }
 
@@ -574,12 +588,6 @@ export class Game implements GameState {
         if (this.player.shield<5) this.player.shield++
         else this.score+=2000
       } else this.heal(2)
-    }
-    if (elite) {
-      this.routeChoice=true
-      this.picks=1
-      this.offer()
-      return
     }
     this.wave=4
     this.phase='battle'

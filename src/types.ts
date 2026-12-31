@@ -37,6 +37,7 @@ export interface GameState {
   wave:number; // 1..6, 7 boss
   waveTheme:string; waveThemeDesc:string
   waveModifier:string // modifier id, empty when none
+  xp:number; xpNeed:number; upgrades:number
   cycle:number; // 0 first run, increments every 3 sectors
   elite:boolean; time:number; kills:number; score:number; damage:number; combo:number; bestCombo:number
   bosses:number; // cumulative boss kills

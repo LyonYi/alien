@@ -98,3 +98,26 @@ test('boss kills open a claimable reward and claiming advances the run', () => {
   assert.equal(calibrated.phase, 'travel')
   assert.equal((calibrated as any)['calibrations'], 1)
 })
+
+test('kills fill the in-run upgrade meter and open a reward before the wave ends', () => {
+  const g = new Game(0, 808)
+  g.player.invuln = 1000
+  g.enemies = []; g.shots = []; g.warnings = []; g.pickups = []
+  assert.equal(g.xpNeed, 100)
+  let kills = 0
+  for (let i = 0; i < 80 && g.phase === 'battle'; i++) {
+    g['hit']({id:1000+i, kind:'scout', x:g.player.x, y:g.player.y, w:80, h:62,
+      hp:1, maxHp:37, flash:0} as any, 100)
+    kills++
+    g.step(1/60, {axis:0, beam:false})
+  }
+  assert.ok(kills < 80)
+  assert.equal(g.wave, 1)
+  assert.equal(g.phase, 'upgrade')
+  assert.equal(g.upgrades, 1)
+  assert.ok(g.choices.length >= 1)
+  const before = g.wave
+  g.choose(0)
+  assert.equal(g.phase, 'battle')
+  assert.equal(g.wave, before)
+})

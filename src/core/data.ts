@@ -49,13 +49,13 @@ export const SECTORS = [
 ]
 
 export const ENEMY_STATS = {
-  scout:   {w:80,  h:62, hp:37,  score:50},
-  gunner:  {w:94,  h:72, hp:63,  score:85},
-  diver:   {w:74,  h:68, hp:43,  score:80},
-  guard:   {w:112, h:85, hp:119, score:125},
-  sniper:  {w:85,  h:80, hp:51,  score:115},
-  stealth: {w:76,  h:63, hp:49,  score:100},
-  elite:   {w:155, h:110,hp:375, score:500},
+  scout:   {w:80,  h:62, hp:37,  score:50,  xp:3},
+  gunner:  {w:94,  h:72, hp:63,  score:85,  xp:4},
+  diver:   {w:74,  h:68, hp:43,  score:80,  xp:4},
+  guard:   {w:112, h:85, hp:119, score:125, xp:6},
+  sniper:  {w:85,  h:80, hp:51,  score:115, xp:5},
+  stealth: {w:76,  h:63, hp:49,  score:100, xp:4},
+  elite:   {w:155, h:110,hp:375, score:500, xp:18},
 }
 
 // One director card is one formation. Entries are allowed arrival edges;
