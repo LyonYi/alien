@@ -357,14 +357,23 @@ function reactor(m: Yard, x: number,y: number,z: number,r: number,c: number,n: n
   m.ring(x,y,z+.17,r*.41,0,0xffefdb,n,'lamps')
 }
 
-export function makeEnemy(kind: string, sector: number): THREE.Group {
-  if (kind==='boss') return makeBoss(sector)
+// Three-art model progression: two-bar bosses skip straight from the base
+// form to the berserk crown when their second (final) bar opens.
+export function bossForm(bar=1,bars=1){
+  if(bars<=1)return 1
+  if(bar>=bars)return 3
+  return bar<=1?1:2
+}
+
+export function makeEnemy(kind: string, sector: number, form=1): THREE.Group {
+  if (kind==='boss') return makeBoss(sector,form)
   const m = new Yard()
   const {steel,trim} = sectors[sector] ?? sectors[0]
   const c = ({scout:0xff547e,gunner:0xff984e,diver:0xff3753,guard:0xffcb6e,sniper:0x79ffbf,
-    stealth:0xeb68ff,elite:0xffec81} as Record<string,number>)[kind] ?? 0xff4166
+    stealth:0xeb68ff,elite:0xffec81,bomber:0xffb95e,weaver:0x6feaff,juggernaut:0xff704b,
+    commander:0xc4ff72} as Record<string,number>)[kind] ?? 0xff4166
   const spear = kind==='diver' || kind==='sniper'
-  const heavy = kind==='guard' || kind==='elite'
+  const heavy = kind==='guard' || kind==='elite' || kind==='bomber' || kind==='juggernaut' || kind==='commander'
   const wing = (p:XY[],z:number,d:number,col:number) => m.plate(p.map(([x,y])=>[x,y,z-.08*x]),col,d)
   m.loft(0,[[-(spear?46:36),2,0,1],[-10,heavy?25:18,0,9],[16,heavy?24:17,0,8],[34,6,0,4]],steel)
   m.pair(()=>{
@@ -395,6 +404,38 @@ export function makeEnemy(kind: string, sector: number): THREE.Group {
         wing([[12,-15],[45,17],[32,21]],10,2,trim)
         m.stripe([16,-15,8],[48,17,6],2.6,c,'lamps')
         break
+      case 'bomber':
+        // Twin payload pods with glowing mine rails.
+        wing([[7,18],[25,38],[48,23],[53,-5],[28,-23],[10,-15]],7,11,steel)
+        wing([[14,14],[27,34],[45,21],[49,-2],[31,-14],[18,-7]],10,5,trim)
+        m.loft(22,[[-36,-13,2,5],[2,-10,2,8],[36,-9,2,5]],iron,6)
+        m.loft(24,[[-38,-15,3,2],[3,-11,3,4],[38,-10,3,2]],c,6,'lamps')
+        m.loft(20,[[-24,12,2,5],[8,19,2,7],[33,11,2,5]],0x4a3825,6)
+        break
+      case 'weaver':
+        // Wide resonance fins and two side emitters for orb sweeps.
+        wing([[5,10],[48,34],[51,6],[28,-23],[9,-11]],8,8,steel)
+        wing([[14,11],[46,29],[46,9],[30,1],[18,-4]],10,4,trim)
+        m.loft(13,[[-42,-7,2,4],[0,4,2,7],[42,-7,2,4]],alloy,6)
+        m.loft(14,[[-45,-9,2,2],[-30,-6,2,3]],c,6,'lamps')
+        m.stripe([15,-7,11],[42,8,8],2.2,c,'lamps')
+        break
+      case 'juggernaut':
+        // Layered siege armor and a broad reactor housing.
+        wing([[7,25],[25,49],[55,34],[58,-12],[30,-37],[9,-25]],8,15,0x4b2d28)
+        wing([[14,18],[27,43],[50,31],[53,-7],[36,-25],[19,-13]],11,8,steel)
+        wing([[20,7],[36,27],[49,10],[34,-17],[23,-11]],14,5,trim)
+        m.loft(17,[[-42,2,3,5],[0,14,3,12],[38,6,3,6]],iron,8)
+        m.stripe([22,11,18],[39,23,14],3.3,c,'lamps')
+        break
+      case 'commander':
+        // Carrier deck with twin command fins and relay pylons.
+        wing([[6,15],[43,35],[52,7],[35,-27],[11,-19]],9,10,steel)
+        wing([[14,12],[40,29],[47,8],[34,-17],[18,-11]],11,5,trim)
+        m.loft(22,[[-39,4,2,5],[3,14,2,9],[35,7,2,5]],alloy,7)
+        m.loft(27,[[-26,12,1,3],[-5,17,1,4]],0x35583c,5)
+        m.stripe([17,11,15],[39,21,11],2.5,c,'lamps')
+        break
       case 'elite':
         wing([[14,13],[43,38],[50,3],[42,-30],[22,-18]],9,12,0xb16226)
         wing([[19,11],[42,31],[46,2],[39,-19],[27,-13]],12,6,0xf3ac54)
@@ -415,9 +456,12 @@ export function makeEnemy(kind: string, sector: number): THREE.Group {
   return group
 }
 
-export function makeBoss(sector: number): THREE.Group {
+export function makeBoss(sector: number, form=1): THREE.Group {
+  const phase=Math.max(1,Math.min(3,Math.floor(form)))
   const m = new Yard()
   const {name,steel,trim,light} = sectors[sector] ?? sectors[0]
+  const armor = (points:XY[], z:number, depth:number, color:number) =>
+    m.plate(points.map(([x,y])=>[x,y,z-.08*x]),color,depth)
   m.loft(0,[[-25,4,0,2],[-9,21,0,8],[10,23,0,8],[25,10,0,4]],steel)
   m.pair(()=>{
     const plate = (points:XY[], z:number, d:number, c:number) =>
@@ -455,7 +499,44 @@ export function makeBoss(sector: number): THREE.Group {
   m.ring(0,1,10.6,15,0,trim,n)
   reactor(m,0,1,10.8,13.5,light,n)
   m.ring(0,1,11,6.3,5.7,trim,n)
+
+  // The boss visibly evolves with every health bar. Form II unfolds a second
+  // layer of armor wings and reactor pods; Form III grows hooked outer blades,
+  // a raised crown ring and an exposed overloaded core.
+  if(phase>=2){
+    m.pair(()=>{
+      if(sector===0){
+        armor([[28,-8],[42,25],[55,12],[52,-20],[36,-25]],11,9,steel)
+        armor([[35,-5],[44,20],[52,10],[49,-15],[40,-19]],14,4,trim)
+        m.ring(46,3,14.8,7.5,0,0x2b1420,8)
+        reactor(m,46,3,15.1,5.5,light,8)
+      }else if(sector===1){
+        armor([[22,-12],[42,27],[55,10],[50,-20],[31,-27]],12,9,steel)
+        armor([[31,-7],[44,21],[52,10],[47,-15],[36,-20]],15,4,trim)
+        m.stripe([35,-18,16],[51,8,15],2.2,light,'lamps')
+      }else{
+        armor([[28,-15],[41,16],[55,8],[52,-24],[35,-31]],11,9,steel)
+        armor([[35,-12],[44,10],[51,6],[48,-19],[38,-25]],14,4,trim)
+        m.ring(46,-5,14.8,7,0,trim,8)
+        reactor(m,46,-5,15.1,5,light,8)
+      }
+    })
+    m.ring(0,1,13.2,18,0,trim,n)
+    m.ring(0,1,13.6,10.5,6.5,light,n,'lamps')
+  }
+  if(phase>=3){
+    m.pair(()=>{
+      m.plate([[5,-31,16],[31,-37,18],[51,-18,16],[47,3,16],[30,-8,14],[13,-17,14]],0x351a22,8)
+      m.plate([[16,-28,21],[33,-33,22],[47,-18,20],[43,-1,19],[33,-12,18],[22,-18,18]],trim,4)
+      m.stripe([18,-23,24],[42,-22,22],2.5,light,'lamps')
+      m.plate([[8,21,18],[17,34,20],[26,24,18],[23,13,16],[14,14,16]],trim,6)
+    })
+    m.ring(0,1,18,26,0,trim,n)
+    reactor(m,0,1,18.5,21.5,light,n)
+    m.ring(0,1,21.5,8,0,0x24121a,8)
+    reactor(m,0,1,22,5.8,light,8)
+  }
   const g = m.finish(name)
-  g.userData = {kind:'boss',sector,boss:true}
+  g.userData = {kind:'boss',sector,boss:true,form:phase}
   return g
 }

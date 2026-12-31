@@ -1,22 +1,37 @@
 import { SHIPS } from './data'
+import type { ShotKind } from '../types'
 
-export type Skill = 'arsenal' | 'plating' | 'magnet' | 'analysis'
-export interface GlobalSkills { arsenal:number; plating:number; magnet:number; analysis?:number }
+export type Skill = 'arsenal' | 'optics' | 'salvo' | 'plating' | 'reserve' | 'magnet' | 'wing' | 'analysis'
+export interface GlobalSkills {
+  arsenal:number; plating:number; magnet:number
+  analysis?:number; optics?:number; salvo?:number; reserve?:number; wing?:number
+}
 export const SKILLS:{id:Skill;name:string;desc:string}[]=[
-  {id:'arsenal',name:'主炮研发',desc:'主炮伤害每级 +12%，射速 +4%。II、IV 级解锁辅助炮口与专属进化。'},
+  {id:'arsenal',name:'武器架构',desc:'主炮伤害每级 +5%、射速 +2%；II、IV 级解锁翼载激光炮口与战机专属进化。'},
+  {id:'optics',name:'光棱科技',desc:'激光、光球、等离子、磁轨与碎片伤害每级 +12%；每 II 级能量弹额外穿透 1 个目标。'},
+  {id:'salvo',name:'齐射超控',desc:'每隔 5/4/3/2/2 次齐射，追加一道贯穿战场的聚焦激光。'},
   {id:'plating',name:'装甲工程',desc:'所有战机的初始装甲及装甲上限每级 +1。'},
+  {id:'reserve',name:'护盾矩阵',desc:'I / III / V 级使初始护盾 +1；I 级起每进入新战区自动补足研发护盾。'},
   {id:'magnet',name:'回收力场',desc:'资源自动吸取半径每级 +45，吸取速度每级 +15%。'},
+  {id:'wing',name:'僚机协议',desc:'每级僚机伤害 +8%；I/III/V 级各提供 1 架初始脉冲僚机。'},
   {id:'analysis',name:'战术分析',desc:'击杀敌机获得的升级进度每级 +8%。'},
 ]
 export const MAX_SKILL=5
+const SKILL_COST:Record<Skill,number>={
+  arsenal:180, optics:170, salvo:200, plating:140, reserve:160, magnet:100, wing:220, analysis:160,
+}
 export function upgradeCost(level:number,skill:Skill='arsenal'){
-  return Math.round((skill==='arsenal'?180:skill==='plating'?140:skill==='magnet'?100:160)*1.75**level)
+  return Math.round(SKILL_COST[skill]*1.75**level)
 }
 export function weaponStats(shipId:number,level:number){
   const ship=SHIPS[shipId]??SHIPS[0]
   const tier=Math.max(0,Math.min(MAX_SKILL,Math.floor(level)))
-  return {...ship,power:ship.power*(1+.12*tier),interval:ship.interval/(1+.04*tier),
+  return {...ship,power:ship.power*(1+.05*tier),interval:ship.interval/(1+.02*tier),
     auxiliaries:Math.floor(tier/2)*2,tier}
+}
+const ENERGY_SHOTS:ReadonlySet<ShotKind>=new Set(['laser','orb','plasma','rail','shard'])
+export function isEnergyShot(kind:ShotKind){
+  return ENERGY_SHOTS.has(kind)
 }
 export function weaponPattern(shipId:number,level:number,volley=0){
   const stats=weaponStats(shipId,level)

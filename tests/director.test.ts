@@ -65,7 +65,12 @@ test('formations burst out, cruise in visibly and keep side entries inside the f
   for (let i = 0; i < 24; i++) g.step(1/60, {axis:0, beam:false})
   assert.ok(front.y < front.row - 5, `after .7s y=${front.y} row=${front.row}`)
   for (let i = 0; i < 120; i++) g.step(1/60, {axis:0, beam:false})
-  assert.ok(Math.abs(front.y - (front.row + front.age*19)) < 1)
+  // Once assembled, hulls must keep maneuvering instead of freezing on the
+  // old constant downward drift (row + age * 19).
+  assert.ok(Math.abs(front.y - (front.row + front.age*19)) > 1)
+  const beforeX=front.x,beforeY=front.y
+  for (let i = 0; i < 60; i++) g.step(1/60, {axis:0, beam:false})
+  assert.ok(Math.abs(front.x-beforeX)>2 || Math.abs(front.y-beforeY)>2)
 
   const side = new Game(0, 223)
   side.player.invuln = 1000

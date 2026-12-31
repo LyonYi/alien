@@ -3,25 +3,25 @@ import type { Choice, Kind, WaveModifier, WaveTheme } from '../types'
 // Speeds are in logical pixels per second. A single firing cycle can emit
 // several rounds, so charge is measured per hit, not per trigger pull.
 export const SHIPS = [
-  { name:'先锋号', role:'持续压制', desc:'均衡火力，操控灵活；用稳定命中积累连击。', speed:670, interval:0.10, power:15, barrels:1, pierce:0, charge:1.28, beam:1,
+  { name:'先锋号', role:'持续压制', desc:'脉冲激光持续扫射，操控灵活；用稳定命中积累连击。', speed:670, interval:0.10, power:15, barrels:1, pierce:1, charge:1.28, beam:1,
     muzzles:[{x:-.43,y:-.08},{x:.43,y:-.08}],
     aux:[{x:-.30,y:-.05},{x:.30,y:-.05},{x:-.48,y:-.03},{x:.48,y:-.03}],
     ultKind:'storm' as const, ultName:'脉冲风暴', ultTime:4, ultDesc:'4 秒内射速提升，主炮展开五向扇射。',
     passiveName:'连击引擎', passiveDesc:'连击每 10 层获得 1 层引擎：每层主炮伤害 +6%、射速 +2.5%，最多 5 层；受击清空。',
     evolution:'研发 II：连击引擎上限 +1 层；研发 IV：每层伤害额外 +1.5%。' },
-  { name:'双星号', role:'近距爆发', desc:'双管速射，贴近目标时伤害更高。', speed:635, interval:0.083, power:7, barrels:2, pierce:0, charge:0.55, beam:1,
+  { name:'双星号', role:'近距爆发', desc:'双管动能弹速射，贴近目标时伤害更高；翼载炮口升级为激光。', speed:635, interval:0.083, power:7, barrels:2, pierce:0, charge:0.55, beam:1,
     muzzles:[{x:-.28,y:.40},{x:.28,y:.40}],
     aux:[{x:-.40,y:.10},{x:.40,y:.10},{x:-.48,y:.05},{x:.48,y:.05}],
     ultKind:'barrage' as const, ultName:'双星齐鸣', ultTime:3, ultDesc:'3 秒内主炮射速大幅提升，并追加两发侧射弹。',
     passiveName:'近距压制', passiveDesc:'越靠近敌人伤害越高（最高 +50%）；击杀返还 0.03 秒装填。',
     evolution:'研发 II：近距离伤害上限额外 +10%；研发 IV：击杀返还时间额外 +0.02 秒。' },
-  { name:'雷霆号', role:'重炮破甲', desc:'重型穿甲，标记目标并洞穿纵列。', speed:580, interval:0.255, power:41, barrels:1, pierce:2, charge:2.75, beam:1,
+  { name:'雷霆号', role:'重炮破甲', desc:'电磁磁轨主炮贯穿敌阵，标记目标并洞穿纵列。', speed:580, interval:0.255, power:41, barrels:1, pierce:3, charge:2.75, beam:1,
     muzzles:[{x:-.23,y:.28},{x:.23,y:.28}],
     aux:[{x:-.36,y:.12},{x:.36,y:.12},{x:-.47,y:.06},{x:.47,y:.06}],
     ultKind:'rail' as const, ultName:'轨道磁轨炮', ultTime:2.6, ultDesc:'2.6 秒内每次齐射追加一枚贯穿全场的磁轨弹。',
     passiveName:'破甲标记', passiveDesc:'命中叠加破甲，最多 3 层，每层使目标受到 +8% 伤害，4 秒后消退。',
     evolution:'研发 II：破甲上限 +1 层；研发 IV：破甲每层易伤额外 +2%。' },
-  { name:'星环号', role:'能量光束', desc:'高速充能，光束可扫清成片目标。', speed:650, interval:0.11, power:13, barrels:1, pierce:0, charge:1.98, beam:1.25,
+  { name:'星环号', role:'能量光束', desc:'高能光球快速充能，并可用超载光束扫清成片目标。', speed:650, interval:0.11, power:13, barrels:1, pierce:0, charge:1.98, beam:1.25,
     muzzles:[{x:0,y:.43}],
     aux:[{x:-.30,y:.30},{x:.30,y:.30},{x:-.40,y:.17},{x:.40,y:.17}],
     ultKind:'beam' as const, ultName:'超载光束', ultTime:2, ultDesc:'释放持续 2 秒的宽幅光束，清空弹道并灼烧范围内敌人。',
@@ -40,12 +40,16 @@ export const MODIFIERS: WaveModifier[] = [
 // Each string is one formation. E's are additionally spawned on elite routes.
 export const FORMATIONS: Record<string, Exclude<Kind, 'boss'>> = {
   s:'scout', g:'gunner', d:'diver', a:'guard', n:'sniper', h:'stealth', e:'elite',
+  b:'bomber', w:'weaver', j:'juggernaut', c:'commander',
 }
 
 export const SECTORS = [
-  { name:'近地轨道', boss:'蜂巢母舰', hp:5350, w:355, h:180 },
-  { name:'赤焰星带', boss:'裂星者', hp:6800, w:320, h:190 },
-  { name:'虚空深渊', boss:'虚空主宰', hp:8550, w:350, h:200 },
+  { name:'近地轨道', boss:'蜂巢母舰', hp:1600, w:355, h:180, bars:3, shield:0, shieldMode:'none' as const,
+    phaseNames:['孵化阶段','蜂群暴走','母巢熔毁 · 狂暴'], weaponNames:['酸蚀扇形弹','蜂群召援','蜂群追踪导弹','孢子浮游雷'] },
+  { name:'赤焰星带', boss:'裂星者', hp:2900, w:320, h:190, bars:2, shield:650, shieldMode:'barrier' as const,
+    phaseNames:['日冕展开','裂星过载 · 狂暴'], weaponNames:['熔核力场','熔岩帘幕','追踪导弹群','引力浮游雷'] },
+  { name:'虚空深渊', boss:'虚空主宰', hp:2350, w:350, h:200, bars:3, shield:820, shieldMode:'phase' as const,
+    phaseNames:['虚空凝视','相位折叠','奇点降临 · 狂暴'], weaponNames:['相位力场','虚空光球','追踪导弹群','引力浮游雷'] },
 ]
 
 export const ENEMY_STATS = {
@@ -55,7 +59,11 @@ export const ENEMY_STATS = {
   guard:   {w:112, h:85, hp:119, score:125, xp:6},
   sniper:  {w:85,  h:80, hp:51,  score:115, xp:5},
   stealth: {w:76,  h:63, hp:49,  score:100, xp:4},
-  elite:   {w:155, h:110,hp:375, score:500, xp:18},
+  elite:   {w:155, h:110,hp:375, score:500, xp:18, armor:.12},
+  bomber:  {w:104, h:78, hp:82,  score:130, xp:6,  armor:.08},
+  weaver:  {w:90,  h:74, hp:70,  score:120, xp:5},
+  juggernaut:{w:184,h:132,hp:610, score:760, xp:28, armor:.28},
+  commander:{w:150, h:112,hp:430, score:660, xp:24, armor:.1},
 }
 
 // One director card is one formation. Entries are allowed arrival edges;
@@ -67,30 +75,35 @@ export const THEMES: WaveTheme[] = [
     {id:'rush-mix', row:'ggssgg', entries:['top','left','right'], weight:2.4},
     {id:'rush-dive', row:'dssdss', entries:['top','left','right'], weight:2.2},
     {id:'rush-wave', row:'ssgssgss', entries:['top','left','topleft','topright'], weight:1.6},
+    {id:'rush-bomber', row:'bbss', entries:['top','left','right'], weight:2.1},
   ]},
   { id:'flank', name:'侧翼包抄', desc:'侧翼会滑动切入敌机，注意屏幕两边。', weight:2.6, cards:[
     {id:'flank-dd', row:'ddss', entries:['left','right','pincer'], weight:3},
     {id:'flank-mix', row:'sdgsdg', entries:['top','left','right','pincer','topleft','topright'], weight:2.4},
     {id:'flank-heavy', row:'ddggdd', entries:['left','right','pincer'], weight:1.8},
     {id:'flank-ghost', row:'hhgg', entries:['left','right','pincer'], weight:2.2, minSector:1},
+    {id:'flank-bomber', row:'bbsd', entries:['left','right','pincer'], weight:2.1},
   ]},
   { id:'cross', name:'交叉突入', desc:'左右夹击与斜向切入同时出现，注意火力交叠。', weight:2.2, minWave:2, cards:[
     {id:'cross-pincer', row:'ddssdd', entries:['pincer'], weight:2.2},
     {id:'cross-diag', row:'sdgsdg', entries:['topleft','topright','top'], weight:2.4},
     {id:'cross-swarm', row:'ssggss', entries:['pincer','top'], weight:2.2},
     {id:'cross-ghost', row:'hhss', entries:['topleft','topright','left','right'], weight:2, minSector:1},
+    {id:'cross-weave', row:'wwssww', entries:['pincer','topleft','topright'], weight:2.1, minWave:2},
   ]},
   { id:'sniper', name:'狙击封锁', desc:'狙击手与护卫协同，留意锁定射线。', weight:2.2, minWave:2, cards:[
     {id:'sniper-line', row:'nnaa', entries:['top','left','right'], weight:2.4},
     {id:'sniper-mix', row:'gnnsg', entries:['top','left','right'], weight:2.6},
     {id:'sniper-wall', row:'aaggnn', entries:['top','left','right'], weight:1.5},
     {id:'sniper-pair', row:'nsns', entries:['top','left','right'], weight:2.4},
+    {id:'sniper-bomber', row:'bnns', entries:['top','left','right'], weight:2, minSector:1},
   ]},
   { id:'swarm', name:'蜂群压境', desc:'低血量敌机成群结队，适合穿透与范围火力。', weight:2.2, minWave:2, cards:[
     {id:'swarm-six', row:'ssssss', entries:['top','left','right'], weight:3},
     {id:'swarm-eight', row:'ssssssss', entries:['top','left'], weight:2},
     {id:'swarm-mix', row:'gsgsgsgs', entries:['top','left','right'], weight:2.2},
     {id:'swarm-flock', row:'ssssggss', entries:['top','left'], weight:2.2},
+    {id:'swarm-bomber', row:'bbsgww', entries:['top','left','right'], weight:2},
   ]},
   { id:'stealth', name:'幽灵走廊', desc:'高速蛇形机群切入，优先清理薄甲目标。', weight:2, minSector:1, cards:[
     {id:'stealth-four', row:'hhhh', entries:['left','right','top','pincer','topleft','topright'], weight:2.8},
@@ -103,17 +116,26 @@ export const THEMES: WaveTheme[] = [
     {id:'fortress-mix', row:'agssga', entries:['top','left','right'], weight:2.4},
     {id:'fortress-core', row:'aannaa', entries:['top','left','right'], weight:1.6},
     {id:'fortress-pack', row:'nsaasn', entries:['top','left','right'], weight:2},
+    {id:'fortress-juggernaut', row:'jja', entries:['top','left','right'], weight:1.6},
   ]},
   { id:'barrage', name:'弹幕帷幕', desc:'能量弹与扇形弹幕密集交织，走位优先。', weight:1.8, minSector:1, minWave:2, cards:[
     {id:'barrage-fan', row:'gggggg', entries:['top','left','right'], weight:2.4},
     {id:'barrage-wall', row:'ggaaggg', entries:['top','left','right'], weight:1.6},
     {id:'barrage-grid', row:'ngngng', entries:['top','left','right'], weight:2},
     {id:'barrage-line', row:'ggssggss', entries:['top','left'], weight:2},
+    {id:'barrage-weaver', row:'wwggww', entries:['top','left'], weight:2},
   ]},
   { id:'elite', name:'精英押阵', desc:'精英敌机率队推进，击破可获得额外晶体。', weight:1.6, minSector:1, maxCards:2, cards:[
     {id:'elite-escort', row:'esg', entries:['top','left','right'], weight:2.2},
     {id:'elite-guard', row:'easg', entries:['top','left','right'], weight:1.8},
     {id:'elite-hunt', row:'ehn', entries:['top','left','right'], weight:2},
+    {id:'elite-command', row:'ecsw', entries:['top','left','right'], weight:1.7},
+    {id:'elite-juggernaut', row:'eja', entries:['top','left','right'], weight:1.5},
+  ]},
+  { id:'siege', name:'围城火力', desc:'布雷机、织弹机与重装精英组成高压火力网。', weight:2, minSector:1, cards:[
+    {id:'siege-bombers', row:'bbww', entries:['top','left','right'], weight:2.4},
+    {id:'siege-juggernaut', row:'ajb', entries:['top','left','right'], weight:1.5},
+    {id:'siege-command', row:'cwb', entries:['top','left','right'], weight:1.6},
   ]},
 ]
 
@@ -133,12 +155,12 @@ export const CARDS: Choice[] = [
   {id:'arc',       category:1, name:'电弧跃迁', desc:'终极技能期间每 0.25 秒额外电击最多 2 个敌人，各造成 25 点伤害', weights:[.7,.7,.9,1.4]},
 
   // The first card in this group deploys a drone, even if it is a modifier.
-  {id:'swarm',     category:2, name:'蜂群编队', desc:'部署僚机并增加 1 架无人机，自动追击敌人', weights:[.85,.85,.7,1.1]},
-  {id:'cannon',    category:2, name:'重装机炮', desc:'部署僚机，无人机炮弹和导弹伤害 +60%', weights:[.85,.85,.7,1.1]},
-  {id:'rapid',     category:2, name:'并行火控', desc:'部署僚机，无人机机炮射速 +45%', weights:[.85,.85,.7,1.1]},
-  {id:'rocket',    category:2, name:'寻的飞弹', desc:'部署僚机，编队每 1.8 秒追加 1 枚追踪导弹', weights:[.85,.85,.7,1.1]},
-  {id:'relay',     category:2, name:'能量中继', desc:'部署僚机，无人机每次命中额外充能 2 点', weights:[.85,.85,.7,1.1]},
-  {id:'intercept', category:2, name:'近防矩阵', desc:'部署僚机，编队每 3 秒最多拦截 1 枚近身敌弹', weights:[.85,.85,.7,1.1]},
+  {id:'swarm',     category:2, name:'蜂群编队', desc:'部署 1 架脉冲激光僚机；每次选择都会增援 1 架（最多 6 架僚机）', weights:[.85,.85,.7,1.1]},
+  {id:'cannon',    category:2, name:'磁轨重炮', desc:'部署 1 架磁轨僚机；重型磁轨弹伤害 +60% / 级，可贯穿目标', weights:[.85,.85,.7,1.1]},
+  {id:'rapid',     category:2, name:'并行火控', desc:'部署 1 架脉冲僚机；脉冲僚机射速 +35% / 级，磁轨与寻的僚机同步提速', weights:[.85,.85,.7,1.1]},
+  {id:'rocket',    category:2, name:'寻的飞弹', desc:'部署 1 架寻的僚机；追踪弹伤害 +45% / 级，高阶时齐射多枚', weights:[.85,.85,.7,1.1]},
+  {id:'relay',     category:2, name:'能量中继', desc:'部署 1 架脉冲僚机；所有攻击型僚机命中额外充能 2 点 / 级', weights:[.85,.85,.7,1.1]},
+  {id:'intercept', category:2, name:'近防矩阵', desc:'部署 1 架圣盾僚机，自动拦截近身敌弹；拦截冷却 -22% / 级', weights:[.85,.85,.7,1.1]},
 
   {id:'armor',     category:3, name:'复合装甲', desc:'装甲上限 +1，立即修复 1 点'},
   {id:'shield',    category:3, name:'偏转护盾', desc:'增加 1 层护盾，每次进入新战区时补满'},
@@ -167,5 +189,8 @@ export const SUPPLIES: Choice[] = [
 export const BOSS_REWARDS: Choice[] = [
   {id:'boss-repair', category:3, name:'全面维修', desc:'立即修复 2 点装甲；装甲已满时获得 3000 分'},
   {id:'boss-crystals', category:3, name:'战利品库', desc:'立即获得 60 合金晶体'},
-  {id:'boss-calibrate', category:3, name:'战术校准', desc:'本局主炮伤害 +10%、射速 +5%、升级进度获取 +15%，可叠加'},
+  {id:'boss-echo', category:3, name:'相位回声', desc:'此后每次终极技能结束时释放环形冲击：清除 320 范围内的敌弹，并对敌人造成 130 + 8% 最大生命的伤害。可叠加。', mechanic:true},
+  {id:'boss-prism', category:3, name:'棱镜裂变', desc:'能量弹命中时有 30% 几率分裂出 2 枚追踪碎片，各造成 30% 伤害；可叠加几率、碎片威力与额外碎片。', mechanic:true},
+  {id:'boss-orbital', category:3, name:'轨道炮台', desc:'每隔 8 秒，轨道炮自动轰击生命值最高的敌人，造成 180 + 6% 最大生命的伤害并清除其附近敌弹。可叠加。', mechanic:true},
+  {id:'boss-wing', category:3, name:'僚机扩编', desc:'立即部署 1 架磁轨僚机和 1 架圣盾僚机，僚机容量永久 +2。可叠加。', mechanic:true},
 ]

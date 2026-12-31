@@ -50,12 +50,13 @@ function shipDetails(p:Profile,id:number){
     ${line('主炮 / 辅助炮口',s.barrels+' / '+s.auxiliaries+' → '+next.auxiliaries,(s.barrels+s.auxiliaries)/6)}
     ${line('初始装甲 / 吸取范围',(4+p.plating)+' / '+(150+45*p.magnet),.5+p.plating*.1)}
     </div>
-    <div class="research" id="research"><h3>全局研发 <small>对所有战机生效</small></h3>
-    ${SKILLS.map(skill=>{
+    <div class="research" id="research"><h3>全局研发 <small>8 项 · 可滚动 · 对所有战机生效</small></h3>
+    <div class="research-grid">${SKILLS.map(skill=>{
       const level=p[skill.id],max=level>=MAX_SKILL,cost=upgradeCost(level,skill.id)
-      return `<div class="research-row"><div><b>${skill.name} <em>Lv.${level}</em></b><p>${skill.desc}</p></div>
-      <button data-act="research-${skill.id}" ${max||locked?'disabled':''} aria-label="升级${skill.name}">${max?'已满级':cost+' ◈'}</button></div>`
-    }).join('')}</div>
+      return `<div class="research-row"><div class="research-head"><b>${skill.name} <em>Lv.${level}</em></b>
+      <button data-act="research-${skill.id}" ${max||locked?'disabled':''} aria-label="升级${skill.name}">${max?'已满级':cost+' ◈'}</button></div>
+      <p>${skill.desc}</p></div>`
+    }).join('')}</div></div>
     ${locked?'<div class="locked">'+icon('lock')+'击败「'+SECTORS[id-1].boss+'」解锁</div>':primary('play','驾驶出击')}`
 }
 export function hangar(p:Profile,id:number) {
@@ -134,7 +135,7 @@ export function confirmQuit(){
 }
 export function hud(portrait=false){
   root.innerHTML=`<div class="hud"><div class="h-left"><div class="h-caption">装甲 <b id="shield"></b></div><div id="hp"></div><div id="power"><i></i></div><div class="xp"><span>升级进度</span><b id="xpLabel"></b></div><div id="xpbar"><i></i></div><div class="energy"><kbd>SHIFT</kbd> <span id="ultName">终极技能</span> <b id="charge"></b></div></div>
-  <div class="h-center"><strong id="sector"></strong><div id="wave"></div><div id="boss"><i></i></div></div>
+  <div class="h-center"><strong id="sector"></strong><div id="wave"></div><div id="boss" hidden><div id="bossBars"></div><div id="bossForce" hidden><span id="bossForceLabel"></span><div id="bossForceTrack"><i></i></div></div></div></div>
   <div class="h-right"><div class="h-caption">得分 <b id="best"></b></div><strong id="score"></strong><div id="combo"></div><div class="resource-count">◈ <span id="earned"></span> 本局拾取</div></div>
   ${button('pause',icon('pause'),'square','暂停 · Esc')}<div id="banner"></div><div id="tutorial">${portrait?'<div class="touch-hint">单指自由拖动 · 自动开火 · 靠近晶体即可拾取</div>':keys}</div>
   ${portrait?'<button id="touchBeam" aria-label="按住释放终极技能"><i></i><b id="touchUltName">终极技能</b><kbd>蓄能中</kbd></button>':''}</div>`
@@ -171,12 +172,41 @@ export function syncHud(g:GameState,p:Profile){
   document.querySelector('.hud')?.classList.toggle('in-transit',g.phase==='travel')
   const modifier=MODIFIERS.find(m=>m.id===g.waveModifier)
   const hint=(g.waveThemeDesc||'')+(modifier?' · '+modifier.desc:'')
+  const bossHint=g.wave===7&&boss
+    ? '阶段：'+SECTORS[g.sector].phaseNames.join(' → ')+' · 武器：'+SECTORS[g.sector].weaponNames.join(' / ')
+    : ''
   const waveEl=byId('wave')
-  if(waveEl.title!==hint)waveEl.title=hint
-  update('wave',g.wave===7?'首领  /  '+SECTORS[g.sector].boss:(g.elite?'精英航线    ':'')+'WAVE  '+pad(g.wave)+' / 06 · '+g.waveTheme+(modifier?' · '+modifier.name:''))
+  const fullHint=bossHint||hint
+  if(waveEl.title!==fullHint)waveEl.title=fullHint
+  const bar=boss?Math.min(boss.bars??1,boss.bar??1):1
+  const bossPhaseName=SECTORS[g.sector].phaseNames[bar-1]??''
+  update('wave',g.wave===7?'首领 / '+SECTORS[g.sector].boss+' · '+bar+'/'+(boss?.bars??SECTORS[g.sector].bars)+' '+bossPhaseName:(g.elite?'精英航线    ':'')+'WAVE  '+pad(g.wave)+' / 06 · '+g.waveTheme+(modifier?' · '+modifier.name:''))
   if(g.phase==='travel')update('wave',g.sceneBlend<1?'跃迁航行  '+Math.floor(g.sceneBlend*100)+'%':'回收资源 · 重整编队')
-  byId('boss').hidden=!boss
-  if(boss)(byId('boss').firstChild as HTMLElement).style.width=Math.max(0,100*boss.hp/boss.maxHp)+'%'
+  const bossEl=byId('boss')
+  bossEl.hidden=!boss
+  bossEl.classList.toggle('berserk',!!boss&&(boss.bars??1)>1&&bar===(boss.bars??1))
+  if(boss){
+    const bars=boss.bars??1,current=bar
+    const barsEl=byId('bossBars'),sig=boss.id+':'+bars+':'+current
+    if(barsEl.dataset.sig!==sig){
+      barsEl.dataset.sig=sig
+      barsEl.innerHTML=Array.from({length:bars},(_,i)=>{
+        const index=i+1,state=index<current?'spent':index===current?'current':'reserve'
+        return '<span class="boss-bar '+state+'"><i></i></span>'
+      }).join('')
+    }
+    const fill=barsEl.querySelector<HTMLElement>('.boss-bar.current i')
+    if(fill)fill.style.width=Math.max(0,Math.min(100,100*boss.hp/boss.maxHp))+'%'
+    const force=byId('bossForce'),hasShield=!!boss.maxShield&&boss.shieldMode!=='none'
+    force.hidden=!hasShield
+    if(hasShield){
+      const broken=(boss.shieldBreak??0)>0,active=!!boss.shieldActive
+      update('bossForceLabel',broken?'力场击破 · 易伤':active?(boss.shieldMode==='phase'?'相位力场':'熔核力场'):(boss.shieldMode==='phase'?'相位折叠':'力场重构'))
+      force.dataset.state=broken?'broken':active?'active':'down'
+      const forceFill=force.querySelector<HTMLElement>('i')
+      if(forceFill)forceFill.style.width=Math.max(0,Math.min(100,100*(boss.shield??0)/(boss.maxShield||1)))+'%'
+    }
+  }
   update('score',num(g.score));update('best','最高  '+num(p.best))
   update('combo',g.combo>1?g.combo+' 连击   ×'+Math.min(3,1+Math.floor(g.combo/10)*.2).toFixed(1):'')
   byId('tutorial').hidden=g.time>5
@@ -199,8 +229,8 @@ export function upgrades(g:GameState){
 export function rewards(g:GameState){
   panel(`${title('BOSS REWARD','首领奖励')}
   <p>击破首领，选择一项奖励领取</p><div class="cards">${g.choices.map((c,i)=>{
-    const symbol=({ 'boss-repair':'shield','boss-crystals':'trophy','boss-calibrate':'bolt' } as Record<string,string>)[c.id]||'trophy'
-    return button('choose'+i,`<small>首领奖励<kbd>${i+1}</kbd></small>
+    const symbol=({ 'boss-repair':'shield','boss-crystals':'trophy','boss-echo':'burst','boss-prism':'aim','boss-orbital':'bolt','boss-wing':'drone' } as Record<string,string>)[c.id]||'trophy'
+    return button('choose'+i,`<small>${c.mechanic?'机制科技':'首领补给'}<kbd>${i+1}</kbd></small>
     <div class="medal" style="--rot:${i*17}deg">${icon(symbol)}</div>
     <h3>${c.name}</h3><small>点击领取</small><p>${c.desc}</p>`,'card').replace('<button','<button style="--accent:#ffd36b"')
   }).join('')}</div>`,'big')
@@ -213,7 +243,7 @@ export function route(g:GameState){
   panel(`${title('ROUTE SELECTION','选择作战航线')}<p>${SECTORS[g.sector].name} &nbsp; / &nbsp; 当前装甲 ${g.player.hp} / ${g.player.maxHp}</p>
   <div class="cards routes">${[0,1].map(i=>button('route'+i,`<small>ROUTE 0${i+1}<kbd>${i+1}</kbd></small>
     <svg class="route-map" viewBox="0 0 300 90"><path stroke="currentColor" stroke-width="1.6" fill="none" stroke-dasharray="5 4" d="M22 57 L92 ${i?17:40} 175 ${i?69:34} 273 25"/>${[[22,57],[92,i?17:40],[175,i?69:34],[273,25]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" stroke="currentColor" stroke-width="2" fill="#122334"/>`).join('')}</svg>
-    <h3>${i?'精英航线':'常规航线'}</h3><p>${i?'每波增加精英敌机，敌军装甲提升 12%':'按常规路线迎击敌人，沿途获得维修补给'}</p>
+    <h3>${i?'精英航线':'常规航线'}</h3><p>${i?'每波增加精英敌机，敌军装甲提升 15%':'按常规路线迎击敌人，沿途获得维修补给'}</p>
     <strong>${i?'本战区升级进度获取 +25%':'立即修复 2 点装甲'}</strong>`,'card')).join('')}</div>`,'big')
 }
 export function summary(g:GameState,unlocked:number,previousBest:number){

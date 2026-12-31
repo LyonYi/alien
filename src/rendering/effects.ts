@@ -31,10 +31,20 @@ function rgba(hex:string, alpha:number):string {
 }
 
 function hexColor(kind:Shot['kind'], hostile:boolean):string {
-  if (hostile) return kind === 'plasma' ? colors.orange : kind === 'orb' ? colors.violet : colors.red
+  if (hostile) {
+    if (kind === 'plasma') return colors.orange
+    if (kind === 'orb') return colors.violet
+    if (kind === 'missile') return colors.orange
+    if (kind === 'mine') return colors.green
+    return colors.red
+  }
   if (kind === 'rocket') return colors.orange
   if (kind === 'pierce') return colors.gold
   if (kind === 'orb') return colors.violet
+  if (kind === 'plasma') return colors.orange
+  if (kind === 'rail') return colors.gold
+  if (kind === 'laser') return colors.cyan
+  if (kind === 'shard') return colors.pink
   return colors.cyan
 }
 
@@ -135,6 +145,39 @@ export class Effects {
         this.addRing(e.x,e.y,colors.red,150,.6)
         this.sparks(e.x,e.y,24,colors.orange,seed,180)
         break
+      case 'echo':
+        this.addRing(e.x,e.y,colors.cyan,Number(e.damage??320),.62)
+        this.addRing(e.x,e.y,colors.pale,Number(e.damage??320)*.62,.46)
+        this.sparks(e.x,e.y,34,colors.cyan,seed,260)
+        this.addNumber(e.x,e.y-72,'PHASE ECHO',colors.cyan,22)
+        break
+      case 'orbital':
+        if (e.x2!==undefined && e.y2!==undefined) {
+          this.arcs.push({x:e.x,y:e.y,x2:e.x2,y2:e.y2,life:.38,max:.38,color:colors.gold})
+          this.addRing(e.x2,e.y2,colors.gold,72,.38)
+          this.sparks(e.x2,e.y2,22,colors.gold,seed,190)
+          this.addNumber(e.x2,e.y2-52,'ORBITAL',colors.gold,20)
+        }
+        break
+      case 'shieldBreak':
+        this.flashTime=Math.max(this.flashTime,.1)
+        this.addRing(e.x,e.y,colors.pink,e.damage?118:92,.5)
+        this.sparks(e.x,e.y,26,colors.pink,seed,210)
+        this.addNumber(e.x,e.y-58,e.damage?'FORCE BREAK':'PHASE DOWN',colors.pink,21)
+        break
+      case 'shieldRestore':
+        this.addRing(e.x,e.y,colors.violet,130,.62)
+        this.addRing(e.x,e.y,colors.cyan,88,.42)
+        this.sparks(e.x,e.y,22,colors.violet,seed,170)
+        this.addNumber(e.x,e.y-50,'FORCE ONLINE',colors.violet,19)
+        break
+      case 'berserk':
+        this.flashTime=Math.max(this.flashTime,.2)
+        this.addNumber(e.x,e.y-84,'BERSERK',colors.gold,34)
+        this.addRing(e.x,e.y,colors.gold,190,.72)
+        this.addRing(e.x,e.y,colors.red,135,.55)
+        this.sparks(e.x,e.y,42,colors.orange,seed,290)
+        break
     }
   }
 
@@ -156,6 +199,7 @@ export class Effects {
     this.drawPickups(g)
     this.drawBeam(g)
     this.drawShots(g.shots,g.shipId)
+    this.drawBossForcefields(g.enemies)
     this.drawBars(g.enemies)
     this.drawShield(g)
     this.drawParticles(dt)
@@ -297,7 +341,10 @@ export class Effects {
     const ctx=this.ctx
     ctx.save();ctx.globalCompositeOperation='lighter'
     for (const s of shots) {
-      if (s.hostile||s.kind==='rocket') this.drawBasicShot(s)
+      if (s.hostile||s.kind==='rocket'||s.kind==='plasma'||s.kind==='bolt') this.drawBasicShot(s)
+      else if (s.kind==='laser') this.drawLaserShot(s)
+      else if (s.kind==='rail') this.drawRailShot(s)
+      else if (s.kind==='shard') this.drawShardShot(s)
       else this.drawShipShot(s,shipId)
     }
     ctx.restore()
@@ -306,18 +353,127 @@ export class Effects {
   private drawBasicShot(s:Shot):void {
     const ctx=this.ctx
     const color=hexColor(s.kind,s.hostile)
+    if (s.kind==='mine') {
+      const r=Math.max(11,s.r*1.25)
+      const pulse=.5+.5*Math.sin(this.now*11+s.x*.05)
+      ctx.strokeStyle=rgba(color,.22);ctx.lineWidth=6
+      ctx.beginPath();ctx.arc(s.x,s.y,r+5+pulse*4,0,TAU);ctx.stroke()
+      ctx.fillStyle=rgba(colors.pink,.23);ctx.beginPath();ctx.arc(s.x,s.y,r,0,TAU);ctx.fill()
+      ctx.strokeStyle=rgba(color,.95);ctx.lineWidth=2
+      ctx.beginPath();ctx.arc(s.x,s.y,r,0,TAU);ctx.stroke()
+      ctx.save();ctx.translate(s.x,s.y);ctx.rotate(this.now*2.4+s.x*.01)
+      ctx.strokeStyle=rgba(colors.pale,.8);ctx.lineWidth=1.5
+      for(let i=0;i<4;i++) {
+        const a=i*Math.PI/2
+        ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.5,Math.sin(a)*r*.5)
+        ctx.lineTo(Math.cos(a)*r*.9,Math.sin(a)*r*.9);ctx.stroke()
+      }
+      ctx.restore()
+      ctx.fillStyle=rgba(colors.white,.95);ctx.beginPath();ctx.arc(s.x,s.y,3+pulse*1.5,0,TAU);ctx.fill()
+      return
+    }
     const speed=Math.hypot(s.vx,s.vy)||1
     const ux=s.vx/speed,uy=s.vy/speed
-    const length=s.kind==='rocket'?34:s.kind==='plasma'?28:Math.max(20,s.r*3.4)
+    const length=s.kind==='rocket'?34:s.kind==='missile'?31:s.kind==='plasma'?28:Math.max(20,s.r*3.4)
     ctx.strokeStyle=rgba(color,.18);ctx.lineWidth=Math.max(5,s.r*2.5)
     ctx.beginPath();ctx.moveTo(s.x-ux*length,s.y-uy*length);ctx.lineTo(s.x+ux*4,s.y+uy*4);ctx.stroke()
     ctx.strokeStyle=rgba(color,.95);ctx.lineWidth=Math.max(2,s.r*.75)
     ctx.beginPath();ctx.moveTo(s.x-ux*length*.75,s.y-uy*length*.75);ctx.lineTo(s.x+ux*3,s.y+uy*3);ctx.stroke()
     ctx.fillStyle=colors.white;ctx.beginPath();ctx.arc(s.x+ux*2,s.y+uy*2,Math.max(1.5,s.r*.46),0,TAU);ctx.fill()
-    if (s.kind==='rocket') {
+    if (s.kind==='rocket'||s.kind==='missile') {
       ctx.strokeStyle=rgba(colors.orange,.95);ctx.lineWidth=2
       ctx.beginPath();ctx.moveTo(s.x-ux*12-uy*5,s.y-uy*12+ux*5);ctx.lineTo(s.x-ux*12+uy*5,s.y-uy*12-ux*5);ctx.stroke()
     }
+  }
+
+  private drawBossForcefields(enemies:Enemy[]):void {
+    const ctx=this.ctx
+    for(const e of enemies) {
+      if(e.kind!=='boss' || !e.maxShield || e.shieldMode==='none') continue
+      const ratio=clamp((e.shield??0)/e.maxShield,0,1)
+      const radius=Math.max(e.w*.66,e.h*1.02)+10+Math.sin(this.now*3+e.id)*3
+      const broken=(e.shieldBreak??0)>0
+      const active=!!e.shieldActive && ratio>0
+      const color=e.shieldMode==='phase' ? colors.violet : colors.gold
+      ctx.save();ctx.globalCompositeOperation='lighter'
+      if(active) {
+        const alpha=.28+ratio*.28
+        ctx.setLineDash([18,9,5,9]);ctx.lineDashOffset=-this.now*38
+        ctx.strokeStyle=rgba(color,alpha);ctx.lineWidth=3
+        ctx.beginPath();ctx.ellipse(e.x,e.y,radius,radius*.78,0,0,TAU);ctx.stroke()
+        ctx.setLineDash([]);ctx.strokeStyle=rgba(color,.12);ctx.lineWidth=13
+        ctx.beginPath();ctx.ellipse(e.x,e.y,radius,radius*.78,0,0,TAU);ctx.stroke()
+        ctx.fillStyle=rgba(color,.06);ctx.beginPath();ctx.ellipse(e.x,e.y,radius,radius*.78,0,0,TAU);ctx.fill()
+      } else if(broken) {
+        ctx.setLineDash([4,14]);ctx.lineDashOffset=this.now*24
+        ctx.strokeStyle=rgba(colors.pink,.42+.18*Math.sin(this.now*14));ctx.lineWidth=2
+        ctx.beginPath();ctx.ellipse(e.x,e.y,radius,radius*.78,0,0,TAU);ctx.stroke()
+      } else if(e.shieldMode==='phase') {
+        ctx.setLineDash([8,18]);ctx.lineDashOffset=-this.now*12
+        ctx.strokeStyle=rgba(color,.22);ctx.lineWidth=2
+        ctx.beginPath();ctx.ellipse(e.x,e.y,radius*.9,radius*.7,0,0,TAU);ctx.stroke()
+      }
+      ctx.restore()
+    }
+  }
+
+  private drawLaserShot(s:Shot):void {
+    const ctx=this.ctx
+    const speed=Math.hypot(s.vx,s.vy)||1
+    const ux=s.vx/speed,uy=s.vy/speed
+    const length=54+s.r*3.2
+    ctx.strokeStyle=rgba(colors.blue,.25);ctx.lineWidth=Math.max(7,s.r*2.1)
+    ctx.beginPath();ctx.moveTo(s.x-ux*length,s.y-uy*length);ctx.lineTo(s.x+ux*7,s.y+uy*7);ctx.stroke()
+    ctx.strokeStyle=rgba(colors.cyan,.94);ctx.lineWidth=Math.max(2.2,s.r*.48)
+    ctx.beginPath();ctx.moveTo(s.x-ux*length*.88,s.y-uy*length*.88);ctx.lineTo(s.x+ux*6,s.y+uy*6);ctx.stroke()
+    ctx.strokeStyle=rgba(colors.white,.98);ctx.lineWidth=Math.max(1.1,s.r*.2)
+    ctx.beginPath();ctx.moveTo(s.x-ux*length*.58,s.y-uy*length*.58);ctx.lineTo(s.x+ux*4,s.y+uy*4);ctx.stroke()
+    // Forked stabilizers distinguish continuous pulse lasers from ballistic tracers.
+    const nx=-uy,ny=ux
+    ctx.strokeStyle=rgba(colors.pale,.68);ctx.lineWidth=1.2
+    for (const side of [-1,1]) {
+      ctx.beginPath()
+      ctx.moveTo(s.x-ux*length*.72+nx*side*4,s.y-uy*length*.72+ny*side*4)
+      ctx.lineTo(s.x-ux*length*.42,s.y-uy*length*.42);ctx.stroke()
+    }
+    ctx.fillStyle=rgba(colors.white,.98);ctx.beginPath();ctx.arc(s.x+ux*3,s.y+uy*3,Math.max(1.4,s.r*.32),0,TAU);ctx.fill()
+  }
+
+  private drawRailShot(s:Shot):void {
+    const ctx=this.ctx
+    const speed=Math.hypot(s.vx,s.vy)||1
+    const ux=s.vx/speed,uy=s.vy/speed
+    const length=82+s.r*4.5
+    ctx.strokeStyle=rgba(colors.blue,.2);ctx.lineWidth=Math.max(10,s.r*2.2)
+    ctx.beginPath();ctx.moveTo(s.x-ux*length,s.y-uy*length);ctx.lineTo(s.x+ux*8,s.y+uy*8);ctx.stroke()
+    ctx.strokeStyle=rgba(colors.gold,.92);ctx.lineWidth=Math.max(3.4,s.r*.58)
+    ctx.beginPath();ctx.moveTo(s.x-ux*length*.92,s.y-uy*length*.92);ctx.lineTo(s.x+ux*6,s.y+uy*6);ctx.stroke()
+    ctx.strokeStyle=rgba(colors.white,.98);ctx.lineWidth=Math.max(1.6,s.r*.24)
+    ctx.beginPath();ctx.moveTo(s.x-ux*length*.72,s.y-uy*length*.72);ctx.lineTo(s.x+ux*5,s.y+uy*5);ctx.stroke()
+    // A slim magnetic sleeve around the slug sells the railgun identity.
+    ctx.strokeStyle=rgba(colors.cyan,.58);ctx.lineWidth=1.4
+    for (const side of [-1,1]) {
+      ctx.beginPath()
+      ctx.moveTo(s.x-ux*length*.52-uy*side*s.r*.9,s.y-uy*length*.52+ux*side*s.r*.9)
+      ctx.lineTo(s.x-ux*length*.72-uy*side*s.r*.9,s.y-uy*length*.72+ux*side*s.r*.9)
+      ctx.stroke()
+    }
+  }
+
+  private drawShardShot(s:Shot):void {
+    const ctx=this.ctx
+    const speed=Math.hypot(s.vx,s.vy)||1
+    const ux=s.vx/speed,uy=s.vy/speed
+    const r=Math.max(5,s.r*1.45)
+    const tail=22+r*1.2
+    ctx.strokeStyle=rgba(colors.pink,.25);ctx.lineWidth=r*1.3
+    ctx.beginPath();ctx.moveTo(s.x-ux*tail,s.y-uy*tail);ctx.lineTo(s.x+ux*3,s.y+uy*3);ctx.stroke()
+    ctx.fillStyle=rgba(colors.violet,.95)
+    ctx.beginPath();ctx.moveTo(s.x+ux*r,s.y+uy*r)
+    ctx.lineTo(s.x-uy*r*.62,s.y+ux*r*.62)
+    ctx.lineTo(s.x-ux*r*.66,s.y-uy*r*.66)
+    ctx.lineTo(s.x+uy*r*.62,s.y-ux*r*.62);ctx.closePath();ctx.fill()
+    ctx.fillStyle=rgba(colors.white,.98);ctx.beginPath();ctx.arc(s.x,s.y,r*.34,0,TAU);ctx.fill()
   }
 
   private drawShipShot(s:Shot,shipId:number):void {

@@ -36,7 +36,8 @@ function show(name:typeof screen) {
  if(name!=='game'&&name!=='upgrade'&&name!=='route'&&name!=='reward'){
   beam=false;touchMove=null;touchBeam=null
  }
- screen=name
+  screen=name
+  document.body.classList.toggle('allow-scroll',name==='hangar')
  if(name==='hangar'){preview=false;previewNext=false}
  else if(name==='menu'){preview=false;previewNext=false}
  document.body.classList.toggle('previewing',preview&&name==='hangar')

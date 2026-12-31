@@ -9,7 +9,8 @@ type Envelope = {
 
 const pitch = (note:number) => 440 * 2 ** ((note-69)/12)
 const limits: Partial<Record<Effect['kind']|'hover', number>> = {
-  fire:.063, enemyFire:.17, kill:.066, hit:.068, arc:.1, hover:.06, shield:.17,
+  fire:.063, enemyFire:.17, kill:.066, hit:.068, arc:.1, hover:.06, shield:.17, echo:.24, orbital:.24,
+  shieldBreak:.22, shieldRestore:.2, berserk:.3,
 }
 
 // An original 16-bar score. Each voicing lasts two bars, while the bass,
@@ -280,6 +281,27 @@ export class Sound {
       case 'heal': this.chime([67,76],.086,.1); break
       case 'ready': this.chime([76,83,88],.076,.08); break
       case 'shield': s(464,.14,.36,{to:120, wave:'triangle'}); break
+      case 'echo':
+        s(74,.22,.7,{to:330,wave:'triangle'})
+        s(2300,.11,.42,{to:540,noise:'bandpass'})
+        break
+      case 'orbital':
+        s(320,.12,.5,{to:2600,wave:'triangle',attack:.02})
+        s(1400,.18,.32,{noise:'lowpass',to:120,wait:.1})
+        break
+      case 'shieldBreak':
+        s(1800,.16,.34,{to:280,noise:'bandpass'})
+        s(118,.2,.42,{to:42,wave:'triangle'})
+        break
+      case 'shieldRestore':
+        s(320,.12,.5,{to:1340,wave:'triangle'})
+        s(960,.075,.28,{wait:.12})
+        break
+      case 'berserk':
+        s(66,.28,1.1,{to:132,wave:this.pad,attack:.06,hold:.35})
+        s(1800,.16,.5,{to:380,noise:'bandpass'})
+        s(520,.12,.7,{to:1560,wave:'triangle',wait:.16})
+        break
     }
   }
 

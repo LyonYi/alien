@@ -31,13 +31,15 @@ const clearEnemies=(g:Game)=>{
   g.enemies=[]
 }
 const killBoss=(g:Game)=>{
-  const boss=g.enemies.find(e=>e.kind==='boss')!
-  assert.ok(boss)
-  boss.hp=1
-  const p=g.player
-  p.energy=100
-  g.step(1/60,{axis:0,fire:false,beam:true})
-  tick(g,2.5,{axis:0,fire:false,beam:false})
+  for(let bars=0;bars<10&&g.enemies.some(e=>e.kind==='boss');bars++){
+    const boss=g.enemies.find(e=>e.kind==='boss')!
+    boss.hp=1
+    boss.shield=0
+    boss.shieldActive=false
+    boss.shieldBreak=0
+    g['hit'](boss,1e9)
+  }
+  tick(g,.1,{axis:0,fire:false,beam:false})
   if((g.phase as string)==='reward')g.choose(0)
   finishTravel(g)
 }
@@ -64,7 +66,7 @@ test('content and choices have complete, functional tiers',()=>{
     assert.equal(CARDS.filter(c=>c.ship===ship).length,2)
   assert.ok(CARDS.filter(c=>c.ship!==undefined).every(c=>c.weights===undefined))
   assert.ok(THEMES.length>=8)
-  assert.ok(THEMES.every(t=>t.cards.length>0&&t.cards.every(c=>c.entries.length>0&&/^[sgdanhe]+$/.test(c.row))))
+  assert.ok(THEMES.every(t=>t.cards.length>0&&t.cards.every(c=>c.entries.length>0&&/^[sgdanhebwjc]+$/.test(c.row))))
   assert.ok(MODIFIERS.length>=4)
   assert.equal(new Set(MODIFIERS.map(m=>m.id)).size,MODIFIERS.length)
   assert.ok(MODIFIERS.every(m=>m.name.length>0&&m.desc.length>0&&m.weight>0))
@@ -109,7 +111,7 @@ test('same seed and inputs stay bit-for-bit deterministic',()=>{
   assert.equal(a.time,b.time)
 })
 
-test('enemy hitboxes and the 45 enemy safety cap hold in endless play',()=>{
+test('enemy hitboxes and the dynamic enemy safety cap hold in endless play',()=>{
   const g=new Game(0,4)
   safe(g)
   for(let sector=0;sector<3;sector++){
@@ -123,8 +125,14 @@ test('enemy hitboxes and the 45 enemy safety cap hold in endless play',()=>{
   assert.equal(g.sector,0)
   assert.equal(g.cycle,1)
   assert.equal(g.wave,1)
-  for(let i=0;i<5400;i++)g.step(1/60,{axis:0,fire:false,beam:false})
-  assert.ok(g.enemies.length<=45)
+  let peak=0
+  for(let i=0;i<5400;i++){
+    g.step(1/60,{axis:0,fire:false,beam:false})
+    peak=Math.max(peak,g.enemies.length)
+    assert.ok(g.enemies.length<=(g['encounters'] as any)['enemyCap']())
+  }
+  assert.ok(peak>0)
+  assert.ok((g['encounters'] as any)['enemyCap']()>45)
 })
 
 test('normal and elite routes reach each boss and reward claiming advances the run',()=>{
@@ -160,7 +168,8 @@ test('beam and all upgrade effects activate and cap at level three',()=>{
     assert.equal(g.levels[id],1)
     assert.ok(g.drones.length>=Number(id==='swarm'||id==='cannon'||id==='rapid'||id==='rocket'||id==='relay'||id==='intercept'))
   }
-  assert.equal(g.drones.length,2)
+  assert.equal(g.drones.length,6)
+  assert.deepEqual(new Set(g.drones.map(d=>d.kind)),new Set(['pulse','rail','seeker','aegis']))
   for(const id of CARDS.map(c=>c.id)){
     g.phase='upgrade';g.choices=[CARDS.find(c=>c.id===id)!];g.choose(0)
     g.phase='upgrade';g.choices=[CARDS.find(c=>c.id===id)!];g.choose(0)

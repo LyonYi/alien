@@ -31,3 +31,15 @@ test('version 2 saves migrate the new analysis research field',()=>{
   assert.equal(migrated.analysis,0)
   assert.equal(migrated.best,defaults.best)
 })
+
+test('version 3 saves gain optics, salvo, reserve and wing research at level zero',()=>{
+  const {optics,salvo,reserve,wing,...legacy}=defaults
+  assert.equal(optics+salvo+reserve+wing,0)
+  const migrated=importProfile(JSON.stringify({game:'orbital-defense',version:3,profile:legacy}))
+  assert.equal(migrated.optics,0)
+  assert.equal(migrated.salvo,0)
+  assert.equal(migrated.reserve,0)
+  assert.equal(migrated.wing,0)
+  assert.equal(migrated.arsenal,legacy.arsenal)
+  assert.equal(JSON.parse(serialize(migrated)).version,4)
+})

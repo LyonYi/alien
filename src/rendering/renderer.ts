@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { createSpace } from './space'
-import { makeShip, makeEnemy } from './models'
+import { makeShip, makeEnemy, bossForm } from './models'
 import { Effects } from './effects'
-import type { Effect, GameState, Kind } from '../types'
+import type { DroneKind, Effect, GameState, Kind } from '../types'
 import type { Profile } from '../profile'
 import { AttackPreview } from './preview'
 
@@ -20,10 +20,12 @@ function glowTexture(){
 class Squadron {
   group=new T.Group()
   batches:T.InstancedMesh[]=[]
-  constructor(kind:Kind,sector:number){
-    const template=makeEnemy(kind,sector)
+  constructor(kind:Kind,sector:number,form=1){
+    const template=makeEnemy(kind,sector,form)
     for(const part of template.children as T.Mesh[]){
-      const batch=new T.InstancedMesh(part.geometry,part.material,kind==='boss'?1:64)
+      // The late-game enemy cap reaches 92, so each shared hull mesh must hold
+      // that many simultaneous instances.
+      const batch=new T.InstancedMesh(part.geometry,part.material,kind==='boss'?1:96)
       batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
       batch.frustumCulled=false
       batch.count=0
@@ -61,7 +63,7 @@ export class Renderer {
   private batches=new Map<string,Squadron>()
   private dummy=new T.Object3D()
   private color=new T.Color()
-  private drones:T.Group[]=[]
+  private droneModels:{model:T.Group;kind:DroneKind}[]=[]
   private time=0
   private recoil=0
   private quality=2
@@ -130,7 +132,7 @@ export class Renderer {
   event(e:Effect){
     this.fx.event(e)
     if(this.profile.shake){
-      const amp=e.kind==='hurt'?13:e.kind==='bossKill'?19:e.kind==='kill'?2.1:e.kind==='beam'?8:e.kind==='phase'?10:0
+      const amp=e.kind==='hurt'?13:e.kind==='bossKill'?19:e.kind==='kill'?2.1:e.kind==='beam'?8:e.kind==='phase'?10:e.kind==='echo'?11:e.kind==='orbital'?7:e.kind==='shieldBreak'?8:e.kind==='berserk'?17:0
       this.recoil=Math.max(this.recoil,amp)
     }
   }
@@ -193,22 +195,32 @@ export class Renderer {
     ship.rotation.set(-.22+p.vy*.0002,p.vx*.00072,-p.vx*.00014)
     for(let i=0;i<g.drones.length;i++){
       const d=g.drones[i]
-      const model=this.drones[i]??=this.fighter(3,false)
+      const visual=({pulse:3,rail:2,seeker:1,aegis:0} as Record<DroneKind,number>)[d.kind]
+      let slot=this.droneModels[i]
+      if(!slot || slot.kind!==d.kind){
+        if(slot)this.scene.remove(slot.model)
+        slot={model:this.fighter(visual,false),kind:d.kind}
+        this.droneModels[i]=slot
+      }
+      const model=slot.model
       model.visible=true
       model.position.set(d.x-g.width/2,g.height/2-d.y,39)
-      model.scale.setScalar(40)
+      model.scale.setScalar(d.kind==='aegis'?46:d.kind==='rail'?42:40)
       model.rotation.set(-.3,Math.sin(t*4+i)*.4,Math.sin(t*2+i*4)*.24)
     }
     for(const e of g.enemies){
       const enemySector=e.sector??g.sector
-      const key=enemySector+'-'+e.kind
+      const boss=e.kind==='boss'
+      const form=boss ? bossForm(e.bar??1,e.bars??1) : 1
+      // A new form is a new cached model, so every broken health bar swaps the
+      // whole boss silhouette instead of tinting the original geometry.
+      const key=boss ? enemySector+'-boss-'+form : enemySector+'-'+e.kind
       let fleet=this.batches.get(key)
       if(!fleet){
-        fleet=new Squadron(e.kind,enemySector)
+        fleet=new Squadron(e.kind,enemySector,form)
         this.batches.set(key,fleet)
         this.scene.add(fleet.group)
       }
-      const boss=e.kind==='boss'
       this.dummy.position.set(e.x-g.width/2,g.height/2-e.y,boss?8:0)
       this.dummy.scale.setScalar(e.w)
       this.dummy.rotation.set(boss?.12:.04,Math.sin(t*2.1+e.id)*(boss?.09:.22),Math.sin(t*1.5+e.id)*.04)
@@ -246,7 +258,8 @@ export class Renderer {
       }
     }
     this.time+=dt
-    for(const group of [this.heroes,this.fighters,this.drones])for(const ship of group)if(ship)ship.visible=false
+    for(const group of [this.heroes,this.fighters])for(const ship of group)if(ship)ship.visible=false
+    for(const slot of this.droneModels)slot.model.visible=false
     for(const f of this.batches.values())for(const b of f.batches)b.count=0
     this.camera.position.set(0,0,2000)
     if(g){this.preview.group.visible=false;this.battle(g,dt)}
