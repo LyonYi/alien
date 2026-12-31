@@ -194,6 +194,15 @@ export function upgrades(g:GameState){
     <h3>${c.name}</h3><small>${isCard?'LV. '+(n+1)+' / 3':'即时补给'}</small><p>${c.desc}</p>`,'card').replace('<button','<button style="--accent:'+colors[cat]+'"')
   }).join('')}</div>${buildList(g)}`,'big')
 }
+export function rewards(g:GameState){
+  panel(`${title('BOSS REWARD','首领奖励')}
+  <p>击破首领，选择一项奖励领取</p><div class="cards">${g.choices.map((c,i)=>{
+    const symbol=({ 'boss-repair':'shield','boss-crystals':'trophy','boss-calibrate':'bolt' } as Record<string,string>)[c.id]||'trophy'
+    return button('choose'+i,`<small>首领奖励<kbd>${i+1}</kbd></small>
+    <div class="medal" style="--rot:${i*17}deg">${icon(symbol)}</div>
+    <h3>${c.name}</h3><small>点击领取</small><p>${c.desc}</p>`,'card').replace('<button','<button style="--accent:#ffd36b"')
+  }).join('')}</div>`,'big')
+}
 function buildList(g:GameState){
   const cards=CARDS.filter(c=>g.levels[c.id])
   return cards.length?`<div class="build">${cards.map(c=>'<span style="color:'+colors[c.category]+'">'+c.name+' '+g.levels[c.id]+'</span>').join('')}</div>`:''

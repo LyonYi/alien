@@ -27,6 +27,7 @@ const killBoss=(g:Game)=>{
   p.energy=100
   g.step(1/60,{axis:0,fire:false,beam:true})
   tick(g,2.5,{axis:0,fire:false,beam:false})
+  if((g.phase as string)==='reward')g.choose(0)
   finishTravel(g)
 }
 const reachBoss=(g:Game,routeElite=false)=>{

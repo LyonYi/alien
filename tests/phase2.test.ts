@@ -71,3 +71,30 @@ test('wave modifiers are seeded, drawn from data and change the encounter', () =
   }
   assert.ok(seen.size >= 1)
 })
+
+test('boss kills open a claimable reward and claiming advances the run', () => {
+  const run = (rewardId:string) => {
+    const g = new Game(0, 314)
+    g.player.invuln = 1000
+    g.wave = 7
+    g.enemies = []; g.warnings = []; g.events = []
+    const enc = g['encounters'] as any
+    enc.start()
+    const boss = g.enemies.find(e => e.kind === 'boss')!
+    g['hit'](boss, 100000)
+    g.step(1/60, {axis:0, beam:false})
+    assert.equal(g.phase, 'reward')
+    assert.equal(g.choices.length, 3)
+    const index = g.choices.findIndex(c => c.id === rewardId)
+    assert.ok(index >= 0)
+    g.choose(index)
+    return g
+  }
+  const crystals = run('boss-crystals')
+  assert.equal(crystals.phase, 'travel')
+  assert.equal(crystals.sector, 1)
+  assert.equal(crystals.earned, 60)
+  const calibrated = run('boss-calibrate')
+  assert.equal(calibrated.phase, 'travel')
+  assert.equal((calibrated as any)['calibrations'], 1)
+})

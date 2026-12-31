@@ -1,7 +1,7 @@
-export type Phase = 'battle' | 'travel' | 'upgrade' | 'route' | 'victory' | 'dead'
+export type Phase = 'battle' | 'travel' | 'upgrade' | 'route' | 'reward' | 'victory' | 'dead'
 export type Kind = 'scout' | 'gunner' | 'diver' | 'guard' | 'sniper' | 'stealth' | 'elite' | 'boss'
 export type UltKind = 'storm' | 'barrage' | 'rail' | 'beam'
-export type SpawnEntry = 'top' | 'left' | 'right'
+export type SpawnEntry = 'top' | 'left' | 'right' | 'pincer' | 'topleft' | 'topright'
 export interface SpawnCard { id:string; row:string; entries:SpawnEntry[]; weight:number; minWave?:number; minSector?:number }
 export interface WaveTheme { id:string; name:string; desc:string; weight:number; minWave?:number; minSector?:number; maxCards?:number; cards:SpawnCard[] }
 export interface WaveModifier { id:string; name:string; desc:string; weight:number; minSector?:number; minWave?:number }

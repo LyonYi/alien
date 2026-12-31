@@ -22,7 +22,7 @@ test('director builds themed waves with varied edges and no back-to-back cards',
   }
   assert.ok(themes.size >= 2)
 
-  // Side arrivals slide into their formation and stay inside the playfield.
+  // Side arrivals exist and use a side/edge entry.
   const g2 = new Game(0, 2468)
   g2.player.invuln = 1000
   let side: any = null
@@ -31,7 +31,7 @@ test('director builds themed waves with varied edges and no back-to-back cards',
     side = g2.enemies.find((e:any) => e.entry && e.entry !== 'top' && e.age > 0)
   }
   assert.ok(side)
-  assert.ok(side.x-side.w/2 >= 0 && side.x+side.w/2 <= g2.width)
+  assert.ok(['left','right','topleft','topright'].includes(side.entry))
 })
 
 test('ranked formations fill rows from the hull sequence instead of repeating one hull per column', () => {
@@ -75,8 +75,37 @@ test('formations burst out, cruise in visibly and keep side entries inside the f
   side.player.x = 1500
   const far = (side.enemies as any[]).reduce((a,b) => a.home > b.home ? a : b)
   assert.ok((side.enemies as any[]).every(e => e.home < side.width*.5))
+  assert.ok((side.enemies as any[]).every(e => e.x + e.w/2 <= 0))
   for (let i = 0; i < 18; i++) side.step(1/60, {axis:0, beam:false})
   assert.ok(far.x < far.home - 100, `side entry arrived too fast: x=${far.x} home=${far.home}`)
   for (let i = 0; i < 150; i++) side.step(1/60, {axis:0, beam:false})
   assert.ok(far.x - far.w/2 >= 0 && far.x + far.w/2 <= side.width)
+})
+
+test('pincer cards spawn outside both edges and diagonal entries appear from the corners', () => {
+  const g = new Game(0, 224)
+  g.player.invuln = 1000
+  g.enemies = []; g.warnings = []; g.events = []
+  const enc = g['encounters'] as any
+  enc.spawnCard({id:'test-pincer', row:'ddssdd', entries:['pincer'], weight:1}, 'pincer')
+  const actors = g.enemies as any[]
+  assert.equal(actors.length, 6)
+  const left = actors.filter(e => e.side < 0), right = actors.filter(e => e.side > 0)
+  assert.ok(left.length >= 2 && right.length >= 2)
+  assert.ok(left.every(e => e.x + e.w/2 <= 0))
+  assert.ok(right.every(e => e.x - e.w/2 >= g.width))
+  g.player.x = 800
+  for (let i = 0; i < 200; i++) g.step(1/60, {axis:0, beam:false})
+  assert.ok(actors.every(e => e.x - e.w/2 >= 0 && e.x + e.w/2 <= g.width))
+
+  const d = new Game(0, 225)
+  d.player.invuln = 1000
+  d.enemies = []; d.warnings = []; d.events = []
+  const de = d['encounters'] as any
+  de.placeRow('ssss', 'line', 1, 'topleft')
+  const diagonal = d.enemies as any[]
+  assert.ok(diagonal.every(e => e.x + e.w/2 <= 0 && e.y + e.h/2 <= 0))
+  d.player.x = 1400
+  for (let i = 0; i < 200; i++) d.step(1/60, {axis:0, beam:false})
+  assert.ok(diagonal.every(e => e.x - e.w/2 >= 0 && e.x + e.w/2 <= d.width && e.y + e.h/2 >= 0))
 })

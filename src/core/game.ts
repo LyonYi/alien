@@ -1,5 +1,5 @@
 import type { Choice, Controls, Effect, Enemy, GameState, Phase, Shot, Warning } from '../types'
-import { CARDS, ENEMY_STATS, SHIPS, SUPPLIES } from './data'
+import { BOSS_REWARDS, CARDS, ENEMY_STATS, SHIPS, SUPPLIES } from './data'
 import { clamp, Encounters } from './encounters'
 import { weaponStats, weaponPattern, type GlobalSkills } from './progression'
 
@@ -53,9 +53,11 @@ export class Game implements GameState {
   private beamTick=0
   private arcTick=0
   private heat=0
+  private calibrations=0
   private volley=0
   private rage=0
   private routeChoice=false
+  private afterReward:'sector'|'victory'='sector'
   private accumulator=0
 
   constructor(public shipId:number, public seed:number, public width=1600, public height=900,
@@ -201,10 +203,10 @@ export class Game implements GameState {
     const combo=this.comboEngine()
     const storm=p.beam>0 && spec.ultKind==='storm' ? .6 : 0
     const barrage=p.beam>0 && spec.ultKind==='barrage' ? .9 : 0
-    const rate = 1+.22*this.level('rate')+combo.rate+storm+barrage+(this.heat>0 ? .35*this.level('overdrive') : 0)
+    const rate = 1+.22*this.level('rate')+combo.rate+storm+barrage+(this.heat>0 ? .35*this.level('overdrive') : 0)+.05*this.calibrations
     this.weaponTimer += ship.interval/rate
     const ultPower=1+.35*this.level('burn')
-    const multiplier=1+.28*this.level('power')+(this.rage>0 ? .5*this.level('resolve') : 0)+combo.power
+    const multiplier=1+.28*this.level('power')+(this.rage>0 ? .5*this.level('resolve') : 0)+combo.power+.1*this.calibrations
     const pierce = ship.pierce+this.level('pierce')
     this.events.push({kind:'fire',x:p.x,y:p.y-38})
     for (const pattern of weaponPattern(this.shipId,this.skills.arsenal,this.volley++)) {
@@ -479,8 +481,9 @@ export class Game implements GameState {
   private finishBoss() {
     this.bosses++
     this.heal(1)
-    if (this.sector===2 && this.cycle===0) this.beginTravel('victory')
-    else this.nextSector()
+    this.afterReward=this.sector===2 && this.cycle===0 ? 'victory' : 'sector'
+    this.choices=BOSS_REWARDS.slice(0,3)
+    this.phase='reward'
   }
 
   private nextSector() {
@@ -515,6 +518,19 @@ export class Game implements GameState {
   }
 
   choose(index:number) {
+    if (this.phase==='reward') {
+      if (!Number.isInteger(index) || !this.choices[index]) return
+      const choice=this.choices[index]
+      if (choice.id==='boss-repair') {
+        if (this.player.hp===this.player.maxHp) this.score+=3000
+        else this.heal(2)
+      } else if (choice.id==='boss-crystals') this.earned+=60
+      else if (choice.id==='boss-calibrate') this.calibrations++
+      this.choices=[]
+      if (this.afterReward==='victory') this.beginTravel('victory')
+      else this.nextSector()
+      return
+    }
     if (this.phase!=='upgrade' || !Number.isInteger(index) || !this.choices[index]) return
     const {id,category}=this.choices[index]
     const p=this.player

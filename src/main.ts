@@ -12,7 +12,7 @@ const renderer=new Renderer(store.profile)
 const sound=new Sound(store.profile)
 let game:Game|null=null
 let last=performance.now(), accumulator=0, menuId=store.profile.ship
-let screen:'menu'|'hangar'|'records'|'settings'|'pause'|'confirm'|'game'|'upgrade'|'route'|'restore'|'summary'='menu'
+let screen:'menu'|'hangar'|'records'|'settings'|'pause'|'confirm'|'game'|'upgrade'|'route'|'reward'|'restore'|'summary'='menu'
 let pendingImport:{text:string;profile:import('./profile').Profile}|null=null
 let pressed=new Set<string>()
 let beam=false
@@ -33,7 +33,7 @@ function toast(msg:string) {
 }
 function show(name:typeof screen) {
  bankResources(true)
- if(name!=='game'&&name!=='upgrade'&&name!=='route'){
+ if(name!=='game'&&name!=='upgrade'&&name!=='route'&&name!=='reward'){
   beam=false;touchMove=null;touchBeam=null
  }
  screen=name
@@ -48,9 +48,11 @@ function show(name:typeof screen) {
  else if(name==='confirm'){ui.confirmQuit()}
  else if(name==='upgrade'&&game){document.body.classList.remove('lobby');ui.upgrades(game)}
  else if(name==='route'&&game){document.body.classList.remove('lobby');ui.route(game)}
+ else if(name==='reward'&&game){document.body.classList.remove('lobby');ui.rewards(game)}
  else if(name==='game'&&game){
   if(game.phase==='upgrade'){document.body.classList.remove('lobby');ui.upgrades(game);screen='upgrade'}
   else if(game.phase==='route'){document.body.classList.remove('lobby');ui.route(game);screen='route'}
+  else if(game.phase==='reward'){document.body.classList.remove('lobby');ui.rewards(game);screen='reward'}
   else {document.body.classList.remove('lobby');ui.hud(game.portrait);renderer.reset()}
  }
  else if(name==='summary'&&game){ui.summary(game,store.profile.unlocked,store.profile.best)}
@@ -129,7 +131,7 @@ function action(act:string) {
  if(act==='mute'){store.profile.mute=!store.profile.mute;store.save();sound.sync();show(screen==='settings'?'settings':screen);return}
  if(act==='quality'){store.profile.quality=(store.profile.quality+1)%4;store.save();show('settings');return}
  if(['shake','flash'].includes(act)){(store.profile as any)[act]=!(store.profile as any)[act];store.save();show('settings');return}
- if(act.startsWith('choose')&&game){const i=Number(act.slice(6));sound.ui('upgrade');game.choose(i);show(game.phase==='upgrade'?'upgrade':game.phase==='route'?'route':'game');return}
+ if(act.startsWith('choose')&&game){const i=Number(act.slice(6));sound.ui('upgrade');game.choose(i);show(game.phase==='upgrade'?'upgrade':game.phase==='route'?'route':game.phase==='reward'?'reward':'game');return}
  if(act.startsWith('route')&&game){game.route(act==='route1');show('game');return}
  if(act==='endless'&&game){game.endless();show('game');return}
  if(act==='export'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([store.export()],{type:'application/json'}));a.download='星环防线-存档.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast('存档已导出');sound.ui('confirm');return}
@@ -199,7 +201,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.key==='Enter'&&screen==='menu')start()
  if(e.key==='f'||e.key==='F')action('full')
- if(/^[123]$/.test(e.key)&&game&&game.phase==='upgrade'&&screen==='upgrade')action('choose'+(Number(e.key)-1))
+ if(/^[123]$/.test(e.key)&&game&&((game.phase==='upgrade'&&screen==='upgrade')||(game.phase==='reward'&&screen==='reward')))action('choose'+(Number(e.key)-1))
  if(e.key==='Shift')beam=true
 })
 document.addEventListener('keyup',e=>{pressed.delete(e.key.toLowerCase());if(e.key==='Shift')beam=false})
@@ -236,8 +238,9 @@ function loop(now:number) {
   sound.tick(true,game.sector,game.wave===7)
   if(game.phase==='upgrade'&&(screen as string)!=='upgrade'){sound.ui('upgrade');show('upgrade')}
   else if(game.phase==='route'&&(screen as string)!=='route')show('route')
+  else if(game.phase==='reward'&&(screen as string)!=='reward'){sound.ui('upgrade');show('reward')}
   else if(game.phase==='dead'||game.phase==='victory'){sound.ui(game.phase==='dead'?'dead':'victory');endRun()}
-  else ui.syncHud(game,store.profile)
+  else if(screen==='game') ui.syncHud(game,store.profile)
   if(screen==='game'&&game&&game.phase==='battle'&&(game.wave!==shownWave||game.sector!==shownSector||game.cycle!==shownCycle)){
    const current=game
    shownWave=current.wave;shownSector=current.sector;shownCycle=current.cycle

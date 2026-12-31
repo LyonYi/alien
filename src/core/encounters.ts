@@ -12,11 +12,12 @@ const CARD_COST: Record<string, number> = { s:1, g:1.6, d:1.6, a:2.6, n:2.2, h:1
 type Layout = 'pair' | 'column' | 'wedge' | 'line'
 const LAYOUTS: Layout[] = ['pair', 'column', 'wedge', 'line']
 
+type MoveEntry = Exclude<SpawnEntry, 'pincer'>
 interface Actor extends Enemy {
   age:number; home:number; row:number; dir:number; next:number; pattern:number
   diveX?:number; diveY?:number; diveStart?:number
   passing?:boolean
-  entry:SpawnEntry; side:number
+  entry:MoveEntry; side:number
   bossPhase?:number
 }
 interface Telegraph extends Warning {
@@ -175,14 +176,20 @@ export class Encounters {
     const g = this.g
     const layout = LAYOUTS[(this.spawn + g.wave + g.sector + g.cycle) % LAYOUTS.length]
     const dir = (this.spawn + g.wave) % 2 ? 1 : -1
-    this.placeRow(card.row, layout, dir, entry)
+    if (entry === 'pincer') {
+      // Split one card into two mirrored wings that slide in from both edges.
+      const mid = Math.ceil(card.row.length / 2)
+      this.placeRow(card.row.slice(0, mid), layout, dir, 'left')
+      const right = card.row.slice(mid)
+      if (right) this.placeRow(right, layout, -dir, 'right')
+    } else this.placeRow(card.row, layout, dir, entry)
     this.spawn++
   }
 
-  private placeRow(row:string, layout:Layout, dir:number, entry:SpawnEntry) {
+  private placeRow(row:string, layout:Layout, dir:number, entry:MoveEntry) {
     const g = this.g
-    const side = entry === 'left' ? -1 : entry === 'right' ? 1 : 0
-    const band = entry !== 'top'
+    const side = entry === 'left' || entry === 'topleft' ? -1 : entry === 'right' || entry === 'topright' ? 1 : 0
+    const band = entry === 'left' || entry === 'right'
     const center = band ? g.width*(entry === 'left' ? .24 : .76) : g.width/2
     // Side lanes stay near their edge, and single-line cards fold into ranks
     // so a side formation can enter as a compact column instead of crossing
@@ -214,14 +221,16 @@ export class Encounters {
     }
   }
 
-  private add(kind:Kind, x:number, y:number, dir:number, entry:SpawnEntry='top', side=0) {
+  private add(kind:Kind, x:number, y:number, dir:number, entry:MoveEntry='top', side=0) {
     if (this.enemies.length >= 45) return
     const g = this.g
     const spec = kind === 'boss' ? SECTORS[g.sector] : ENEMY_STATS[kind]
     const factor = kind === 'boss' ? 1 : (1 + g.sector * .18) * (g.elite ? 1.12 : 1)
     const hp = Math.round(spec.hp * factor * (1 + .36 * g.cycle))
-    const startX = entry === 'left' ? spec.w*.55 : entry === 'right' ? g.width-spec.w*.55 : x
-    const startY = entry === 'top' ? -spec.h/2 : y
+    const fromSide = entry === 'left' || entry === 'right' || entry === 'topleft' || entry === 'topright'
+    const fromTop = entry === 'top' || entry === 'topleft' || entry === 'topright'
+    const startX = fromSide ? (side < 0 ? -spec.w*.6 : g.width+spec.w*.6) : x
+    const startY = fromTop ? (entry === 'top' ? -spec.h/2 : -spec.h*.6) : y
     this.enemies.push({
       id:++this.nextId, kind, sector:g.sector, w:spec.w, h:spec.h, x:startX, y:startY, hp, maxHp:hp, flash:0,
       age:0, home:x, row:y, dir, next:kind === 'boss' ? 1.85 : 2.7 + this.random()*2.3, pattern:0,
@@ -320,9 +329,15 @@ export class Encounters {
       const f = this.entryProgress(t,false)
       e.x = slotX
       e.y = -e.h/2 + (slotY+e.h/2)*f
+    } else if (e.entry === 'topleft' || e.entry === 'topright') {
+      const f = this.entryProgress(t,true)
+      const startX = e.side < 0 ? -e.w*.6 : this.g.width+e.w*.6
+      const startY = -e.h*.6
+      e.x = startX + (slotX-startX)*f
+      e.y = startY + (slotY-startY)*f
     } else {
       const f = this.entryProgress(t,true)
-      const startX = e.side > 0 ? this.g.width-e.w*.55 : e.w*.55
+      const startX = e.side > 0 ? this.g.width+e.w*.6 : -e.w*.6
       e.x = startX + (slotX-startX)*f
       e.y = slotY
     }

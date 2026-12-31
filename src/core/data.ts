@@ -66,13 +66,19 @@ export const THEMES: WaveTheme[] = [
     {id:'rush-line', row:'sssss', entries:['top','left','right'], weight:3},
     {id:'rush-mix', row:'ggssgg', entries:['top','left','right'], weight:2.4},
     {id:'rush-dive', row:'dssdss', entries:['top','left','right'], weight:2.2},
-    {id:'rush-wave', row:'ssgssgss', entries:['top','left'], weight:1.6},
+    {id:'rush-wave', row:'ssgssgss', entries:['top','left','topleft','topright'], weight:1.6},
   ]},
   { id:'flank', name:'侧翼包抄', desc:'侧翼会滑动切入敌机，注意屏幕两边。', weight:2.6, cards:[
-    {id:'flank-dd', row:'ddss', entries:['left','right'], weight:3},
-    {id:'flank-mix', row:'sdgsdg', entries:['top','left','right'], weight:2.4},
-    {id:'flank-heavy', row:'ddggdd', entries:['left','right'], weight:1.8},
-    {id:'flank-ghost', row:'hhgg', entries:['left','right'], weight:2.2, minSector:1},
+    {id:'flank-dd', row:'ddss', entries:['left','right','pincer'], weight:3},
+    {id:'flank-mix', row:'sdgsdg', entries:['top','left','right','pincer','topleft','topright'], weight:2.4},
+    {id:'flank-heavy', row:'ddggdd', entries:['left','right','pincer'], weight:1.8},
+    {id:'flank-ghost', row:'hhgg', entries:['left','right','pincer'], weight:2.2, minSector:1},
+  ]},
+  { id:'cross', name:'交叉突入', desc:'左右夹击与斜向切入同时出现，注意火力交叠。', weight:2.2, minWave:2, cards:[
+    {id:'cross-pincer', row:'ddssdd', entries:['pincer'], weight:2.2},
+    {id:'cross-diag', row:'sdgsdg', entries:['topleft','topright','top'], weight:2.4},
+    {id:'cross-swarm', row:'ssggss', entries:['pincer','top'], weight:2.2},
+    {id:'cross-ghost', row:'hhss', entries:['topleft','topright','left','right'], weight:2, minSector:1},
   ]},
   { id:'sniper', name:'狙击封锁', desc:'狙击手与护卫协同，留意锁定射线。', weight:2.2, minWave:2, cards:[
     {id:'sniper-line', row:'nnaa', entries:['top','left','right'], weight:2.4},
@@ -87,10 +93,10 @@ export const THEMES: WaveTheme[] = [
     {id:'swarm-flock', row:'ssssggss', entries:['top','left'], weight:2.2},
   ]},
   { id:'stealth', name:'幽灵走廊', desc:'高速蛇形机群切入，优先清理薄甲目标。', weight:2, minSector:1, cards:[
-    {id:'stealth-four', row:'hhhh', entries:['left','right','top'], weight:2.8},
-    {id:'stealth-pair', row:'hshs', entries:['left','right'], weight:2.6},
+    {id:'stealth-four', row:'hhhh', entries:['left','right','top','pincer','topleft','topright'], weight:2.8},
+    {id:'stealth-pair', row:'hshs', entries:['left','right','pincer','topleft','topright'], weight:2.6},
     {id:'stealth-mix', row:'hghgss', entries:['top','left','right'], weight:2},
-    {id:'stealth-weave', row:'hshgsh', entries:['left','right'], weight:2},
+    {id:'stealth-weave', row:'hshgsh', entries:['left','right','pincer'], weight:2},
   ]},
   { id:'fortress', name:'重装壁垒', desc:'重装护卫组成纵深防线，集火或破甲更有效。', weight:2, minSector:1, cards:[
     {id:'fortress-wall', row:'aaaa', entries:['top','left','right'], weight:2.6},
@@ -156,4 +162,10 @@ export const SUPPLIES: Choice[] = [
   {id:'patch',   category:3, name:'现场维修', desc:'立即修复 2 点装甲，满装甲时获得 2000 分'},
   {id:'barrier', category:3, name:'应急护盾', desc:'临时增加 1 层护盾，最多 5 层，已满时获得 2000 分'},
   {id:'bounty',  category:3, name:'战功奖励', desc:'立即获得 5000 分'},
+]
+
+export const BOSS_REWARDS: Choice[] = [
+  {id:'boss-repair', category:3, name:'全面维修', desc:'立即修复 2 点装甲；装甲已满时获得 3000 分'},
+  {id:'boss-crystals', category:3, name:'战利品库', desc:'立即获得 60 合金晶体'},
+  {id:'boss-calibrate', category:3, name:'主炮校准', desc:'本局主炮伤害 +10%、射速 +5%，可叠加'},
 ]
