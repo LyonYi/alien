@@ -24,3 +24,10 @@ test('browser save decoding recovers safely from missing or malformed storage',(
   assert.equal(decode(JSON.stringify({...defaults,unlocked:99,quality:99})).unlocked,4)
 })
 
+test('version 2 saves migrate the new analysis research field',()=>{
+  const {analysis,...legacy}=defaults
+  assert.equal(analysis,0)
+  const migrated=importProfile(JSON.stringify({game:'orbital-defense',version:2,profile:legacy}))
+  assert.equal(migrated.analysis,0)
+  assert.equal(migrated.best,defaults.best)
+})

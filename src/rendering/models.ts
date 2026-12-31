@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { SHIPS } from '../core/data'
 
 // Local coordinates are hundredths of the wingspan. The deck is XY, +Z is up.
 // Each surface class gets one non-indexed buffer, regardless of panel count.
@@ -228,6 +229,11 @@ function wing(m: Yard, id: number, paint: Livery, hero: boolean) {
       plate([arc(i,40.5),arc(i,42.5),arc(i+1,42.5),arc(i+1,40.5)],3.2,0,bright,'lamps')
       plate([arc(i,44),arc(i,50),arc(i+1,50),arc(i+1,44)],4,3,i%4===0?accent:shell)
     }
+    for (const point of SHIPS[id].aux.filter(p => p.x > 0)) {
+      const x = point.x*100, y = point.y*100
+      m.loft(x, [[y-7,1.3,3,1.3],[y-2,1.7,3,1.7],[y,1.1,3,1.1]], alloy)
+      m.loft(x, [[y-4,1.0,3,1.0],[y-1,1.3,3,1.3],[y+.4,.7,3,.7]], bright, 8, 'lamps')
+    }
     return
   }
   const tip = id===0 ? -19 : id===1 ? -4 : -12
@@ -294,6 +300,12 @@ function wing(m: Yard, id: number, paint: Livery, hero: boolean) {
         m.stripe([x+offset*2,-10,7.4],[x+offset*2,-7,7.4],.9,accent)
       }
     }
+  }
+  // Secondary wing guns; research unlocks rounds from these visible hardpoints.
+  for (const point of SHIPS[id].aux.filter(p => p.x > 0)) {
+    const x = point.x*100, y = point.y*100
+    m.loft(x, [[y-9,1.4,2,1.4],[y-3,1.8,2,1.8],[y,1.0,2,1.0]], iron)
+    m.loft(x, [[y-6,1.0,2,1.0],[y-2,1.3,2,1.3],[y+.3,.7,2,.7]], bright, 8, 'lamps')
   }
 }
 
@@ -447,4 +459,3 @@ export function makeBoss(sector: number): THREE.Group {
   g.userData = {kind:'boss',sector,boss:true}
   return g
 }
-

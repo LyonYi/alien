@@ -150,7 +150,8 @@ export class Game implements GameState {
   }
 
   private gainXp(amount:number) {
-    this.xp += amount
+    const efficiency=(1+.08*(this.skills.analysis??0)+.15*this.calibrations)*(this.elite?1.25:1)
+    this.xp += amount*efficiency
     while (this.xp >= this.xpNeed) {
       this.xp -= this.xpNeed
       this.xpNeed += 20

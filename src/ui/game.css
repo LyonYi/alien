@@ -278,18 +278,18 @@ body.rotate-lock:before{content:'请将屏幕转回竖屏继续';position:fixed;
 .hangar-stats{display:grid;grid-template-columns:1fr 1fr;gap:13px 23px;width:100%}
 .dock .statline{display:block;font-size:15px;margin:7px 0}
 .dock .statline b{display:block;font-size:20px;margin-top:4px}
-.ship-traits{display:flex;flex-direction:column;gap:4px;width:100%;margin:2px 0 6px;padding:6px 10px;background:#0a2236a8;border-left:2px solid var(--cyan);font-size:13px;line-height:1.42;color:#adc9db}
+.ship-traits{display:flex;flex-direction:column;gap:3px;width:100%;margin:2px 0 6px;padding:5px 10px;background:#0a2236a8;border-left:2px solid var(--cyan);font-size:12px;line-height:1.36;color:#adc9db}
 .ship-traits b{color:#e6fbff;font-weight:600;margin-right:8px}
 .ship-traits span{color:#a9c4d5}
 .research{margin-top:4px;width:100%}
-.research>h3{display:flex;align-items:center;gap:15px;font-size:24px;margin:0 0 6px}
+.research>h3{display:flex;align-items:center;gap:15px;font-size:22px;margin:0 0 4px}
 .research h3 small{font:500 13px Han;letter-spacing:1px;color:#b4d1dd}
-.research-row{display:flex;align-items:center;gap:15px;border-top:1px solid #b6e3f430;padding:3px 0}
+.research-row{display:flex;align-items:center;gap:15px;border-top:1px solid #b6e3f430;padding:2px 0}
 .research-row>div{flex:1}
 .research-row b{font-size:18px;font-weight:600}
 .research-row em{color:#7befff;font:700 17px Ox;margin-left:9px}
-.dock .research-row p{font-size:13px;color:#afc5d5;margin:3px 0 0;line-height:1.38}
-.research-row button{min-width:97px;min-height:45px;justify-content:center;padding:5px 12px;border:1px solid #b5d9ee6b;background:#17354cd9;color:#ffdc98;font-size:19px}
+.dock .research-row p{font-size:12px;color:#afc5d5;margin:2px 0 0;line-height:1.3}
+.research-row button{min-width:97px;min-height:36px;justify-content:center;padding:3px 10px;border:1px solid #b5d9ee6b;background:#17354cd9;color:#ffdc98;font-size:18px}
 .research-row button:hover:enabled{background:#29516a;border-color:#ffdc98}
 button:disabled{cursor:default;opacity:.5}
 .resource-count{font:600 16px Ox,Han;color:#ffda91;letter-spacing:.5px;margin-top:6px}
@@ -315,13 +315,13 @@ body.portrait .ship-traits b{font-size:21px}
 body.portrait.previewing .ship-traits,body.portrait.previewing .hangar-stats,body.portrait.previewing .research,body.portrait.previewing .dock>.primary,body.portrait.previewing .ship-label{opacity:0;visibility:hidden}
 body.portrait.previewing .home:has(.dock) .range-controls{top:1500px}
 body.portrait .research{position:absolute;left:40px;right:40px;top:1180px;width:auto;margin:0;background:linear-gradient(#06192bd4,#06192b);padding:16px 20px;border:1px solid #6bc3e43d}
-body.portrait .research>h3{font-size:28px;margin-bottom:7px}
-body.portrait .research h3 small{font-size:18px}
-body.portrait .research-row{padding:9px 0;gap:20px}
-body.portrait .research-row b{font-size:23px}
-body.portrait .research-row em{font-size:21px}
-body.portrait .dock .research-row p{font-size:17px;line-height:1.5;max-width:505px}
-body.portrait .research-row button{min-width:145px;min-height:var(--touch);font-size:26px}
+body.portrait .research>h3{font-size:26px;margin-bottom:6px}
+body.portrait .research h3 small{font-size:16px}
+body.portrait .research-row{padding:3px 0;gap:14px}
+body.portrait .research-row b{font-size:20px}
+body.portrait .research-row em{font-size:19px}
+body.portrait .dock .research-row p{font-size:15px;line-height:1.35;max-width:520px}
+body.portrait .research-row button{min-width:125px;min-height:74px;font-size:21px}
 body.portrait .dock>.primary,body.portrait .dock>.locked{position:absolute;top:1655px;left:40px;width:820px;margin:0}
 body.portrait .home:has(.dock) .range-controls{bottom:auto;top:1030px}
 body.portrait .home:has(.dock) .ship-label{bottom:118px}
@@ -330,9 +330,9 @@ body.portrait .home footer:after{content:'单指自由拖动　·　自动开火
 body.portrait .resource-count{font-size:20px}
 body:not(.portrait) .home:has(.dock) .range-controls{bottom:111px}
 body:not(.portrait) .home:has(.dock) .ship-label{bottom:201px}
-body.portrait .research{top:1160px}
-body.portrait .research-row{padding:4px 0}
-body.portrait .dock>.primary,body.portrait .dock>.locked{top:1620px}
+body.portrait .research{top:1205px}
+body.portrait .research-row{padding:3px 0}
+body.portrait .dock>.primary,body.portrait .dock>.locked{top:1685px}
 body.portrait .home:has(.dock) .range-controls{top:985px}
 body.portrait .home:has(.dock) .range-controls{top:1070px}
 @media(max-aspect-ratio:1/1) and (max-height:750px){
@@ -345,8 +345,8 @@ body.portrait .home:has(.dock) .range-controls{top:1070px}
   body.portrait .dock>small{top:265px}
   body.portrait .dock>p{top:300px}
   body.portrait .hangar-stats{top:350px}
-  body.portrait .research{top:calc(var(--stage-height) - 785px)}
-  body.portrait .dock>.primary,body.portrait .dock>.locked{top:calc(var(--stage-height) - 335px)}
-  body.portrait .home:has(.dock) .range-controls{top:calc(var(--stage-height) - 900px)}
+  body.portrait .research{top:calc(var(--stage-height) - 800px)}
+  body.portrait .dock>.primary,body.portrait .dock>.locked{top:calc(var(--stage-height) - 305px)}
+  body.portrait .home:has(.dock) .range-controls{top:calc(var(--stage-height) - 960px)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

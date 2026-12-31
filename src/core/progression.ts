@@ -1,15 +1,16 @@
 import { SHIPS } from './data'
 
-export type Skill = 'arsenal' | 'plating' | 'magnet'
-export interface GlobalSkills { arsenal:number; plating:number; magnet:number }
+export type Skill = 'arsenal' | 'plating' | 'magnet' | 'analysis'
+export interface GlobalSkills { arsenal:number; plating:number; magnet:number; analysis?:number }
 export const SKILLS:{id:Skill;name:string;desc:string}[]=[
   {id:'arsenal',name:'主炮研发',desc:'主炮伤害每级 +12%，射速 +4%。II、IV 级解锁辅助炮口与专属进化。'},
   {id:'plating',name:'装甲工程',desc:'所有战机的初始装甲及装甲上限每级 +1。'},
   {id:'magnet',name:'回收力场',desc:'资源自动吸取半径每级 +45，吸取速度每级 +15%。'},
+  {id:'analysis',name:'战术分析',desc:'击杀敌机获得的升级进度每级 +8%。'},
 ]
 export const MAX_SKILL=5
 export function upgradeCost(level:number,skill:Skill='arsenal'){
-  return Math.round((skill==='arsenal'?180:skill==='plating'?140:100)*1.75**level)
+  return Math.round((skill==='arsenal'?180:skill==='plating'?140:skill==='magnet'?100:160)*1.75**level)
 }
 export function weaponStats(shipId:number,level:number){
   const ship=SHIPS[shipId]??SHIPS[0]

@@ -97,6 +97,21 @@ test('boss kills open a claimable reward and claiming advances the run', () => {
   const calibrated = run('boss-calibrate')
   assert.equal(calibrated.phase, 'travel')
   assert.equal((calibrated as any)['calibrations'], 1)
+  calibrated['hit']({id:900, kind:'scout', x:calibrated.player.x, y:calibrated.player.y,
+    w:80, h:62, hp:1, maxHp:37, flash:0} as any, 100)
+  assert.ok(Math.abs(calibrated.xp - 3*1.15) < 1e-9)
+})
+
+test('analysis research raises upgrade progress gain', () => {
+  const xpFor = (analysis:number) => {
+    const g = new Game(0, 315, 1600, 900, {arsenal:0, plating:0, magnet:0, analysis})
+    g.enemies = []; g.shots = []; g.warnings = []; g.pickups = []
+    g['hit']({id:901, kind:'scout', x:g.player.x, y:g.player.y, w:80, h:62,
+      hp:1, maxHp:37, flash:0} as any, 100)
+    return g.xp
+  }
+  assert.ok(Math.abs(xpFor(0) - 3) < 1e-9)
+  assert.ok(Math.abs(xpFor(5) - 3*1.4) < 1e-9)
 })
 
 test('kills fill the in-run upgrade meter and open a reward before the wave ends', () => {

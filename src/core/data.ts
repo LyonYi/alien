@@ -23,7 +23,7 @@ export const SHIPS = [
     evolution:'研发 II：破甲上限 +1 层；研发 IV：破甲每层易伤额外 +2%。' },
   { name:'星环号', role:'能量光束', desc:'高速充能，光束可扫清成片目标。', speed:650, interval:0.11, power:13, barrels:1, pierce:0, charge:1.98, beam:1.25,
     muzzles:[{x:0,y:.43}],
-    aux:[{x:-.34,y:.05},{x:.34,y:.05},{x:-.47,y:.02},{x:.47,y:.02}],
+    aux:[{x:-.30,y:.30},{x:.30,y:.30},{x:-.40,y:.17},{x:.40,y:.17}],
     ultKind:'beam' as const, ultName:'超载光束', ultTime:2, ultDesc:'释放持续 2 秒的宽幅光束，清空弹道并灼烧范围内敌人。',
     passiveName:'超导回路', passiveDesc:'命中充能效率 +15%；光束击杀会引发链式爆炸。',
     evolution:'研发 II：超载光束伤害 +12%；研发 IV：超载光束半径 +10%。' },
@@ -167,5 +167,5 @@ export const SUPPLIES: Choice[] = [
 export const BOSS_REWARDS: Choice[] = [
   {id:'boss-repair', category:3, name:'全面维修', desc:'立即修复 2 点装甲；装甲已满时获得 3000 分'},
   {id:'boss-crystals', category:3, name:'战利品库', desc:'立即获得 60 合金晶体'},
-  {id:'boss-calibrate', category:3, name:'主炮校准', desc:'本局主炮伤害 +10%、射速 +5%，可叠加'},
+  {id:'boss-calibrate', category:3, name:'战术校准', desc:'本局主炮伤害 +10%、射速 +5%、升级进度获取 +15%，可叠加'},
 ]
